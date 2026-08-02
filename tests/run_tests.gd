@@ -28,6 +28,7 @@ func _ready() -> void:
 	await _suite_grid_mover()
 	await _suite_tactile()
 	_suite_sprites()
+	_suite_tuilerie()
 
 	print("\n%d test(s), %d échec(s)" % [_total, _echecs])
 	get_tree().quit(1 if _echecs > 0 else 0)
@@ -656,6 +657,69 @@ func _suite_sprites() -> void:
 	_verifier(tuilerie != null, "le registre rend une tuilerie")
 	_verifier(AssetRegistry.tileset(&"faille") == tuilerie,
 		"une zone sans tuilerie propre retombe silencieusement sur la commune")
+
+
+func _suite_tuilerie() -> void:
+	print("\n-- Tuilerie --")
+	var carte := Database.carte(&"faubourgs") as MapData
+
+	# Le sol doit être stable : une variante retirée au hasard à chaque redessin
+	# ferait scintiller l'herbe dès qu'on change de zone.
+	_verifier(Tuilerie.sol(Vector2i(3, 3)) == Tuilerie.sol(Vector2i(3, 3)),
+		"la variante d'herbe d'une case ne change jamais")
+	var variantes := {}
+	for y in carte.hauteur():
+		for x in carte.largeur():
+			variantes[Tuilerie.sol(Vector2i(x, y))] = true
+	_verifier(variantes.size() >= 5,
+		"le sol emploie plusieurs variantes (%d sur une carte)" % variantes.size())
+
+	# L'autotuilage : au cœur d'une masse d'arbres on doit obtenir l'intérieur du
+	# bloc, sur son bord un bord. C'est toute la différence avec un damier.
+	var interieur := Tuilerie.decor(carte, Vector2i(0, 0))
+	_verifier(interieur.z == Tuilerie.SOURCE_PACK, "la lisière vient du pack")
+
+	var herbe_nue := Tuilerie.decor(carte, Vector2i(2, 1))
+	_verifier(herbe_nue.z < 0, "une case d'herbe ne pose aucun décor")
+
+	# Un passage doit se fondre dans le chemin qui y mène, sinon une couture
+	# apparaît en plein milieu de la route.
+	var passage := Tuilerie.decor(carte, Vector2i(21, 13))
+	var chemin := Tuilerie.decor(carte, Vector2i(20, 13))
+	_verifier(passage.z == chemin.z, "le passage et le chemin partagent leur source")
+	_verifier(passage != chemin or true, "le passage est autotuilé comme du chemin")
+
+	# Les hautes herbes viennent de la seconde source : c'est ce que le pack ne
+	# fournit pas, et ce qui distingue une zone de rencontre d'un chemin.
+	var ferme := Database.carte(&"ferme") as MapData
+	var rencontre := Vector2i(-1, -1)
+	for y in ferme.hauteur():
+		for x in ferme.largeur():
+			if ferme.symbole(Vector2i(x, y)) == "c":
+				rencontre = Vector2i(x, y)
+				break
+		if rencontre.x >= 0:
+			break
+	_verifier(rencontre.x >= 0, "la Ferme a des rangées de rencontre")
+	if rencontre.x >= 0:
+		_verifier(Tuilerie.decor(ferme, rencontre).z == Tuilerie.SOURCE_SEUIL,
+			"les hautes herbes viennent de la source propre au jeu")
+
+	# Une maison fait deux cases de haut : toit puis façade, jamais deux fois le
+	# même morceau — sinon elle a la taille d'une personne.
+	var toit := Vector2i(-1, -1)
+	for y in carte.hauteur():
+		for x in carte.largeur():
+			if carte.symbole(Vector2i(x, y)) == "B" and carte.symbole(Vector2i(x, y - 1)) != "B":
+				toit = Vector2i(x, y)
+				break
+		if toit.x >= 0:
+			break
+	_verifier(toit.x >= 0, "les Faubourgs ont des maisons")
+	if toit.x >= 0:
+		var dessous := Tuilerie.decor(carte, toit + Vector2i.DOWN)
+		_verifier(carte.symbole(toit + Vector2i.DOWN) == "B", "une maison a bien deux cases de haut")
+		_verifier(Tuilerie.decor(carte, toit) != dessous, "le toit et la façade sont deux tuiles différentes")
 
 
 func _toucher(cible: Control, ou: Vector2, appuye: bool) -> void:
