@@ -17,6 +17,12 @@ var _total := 0
 func _ready() -> void:
 	_suite_game_state()
 	_suite_save_manager()
+	_suite_exp_curve()
+	_suite_stats()
+	_suite_natures()
+	_suite_type_chart()
+	_suite_damage()
+	_suite_instance()
 
 	print("\n%d test(s), %d échec(s)" % [_total, _echecs])
 	get_tree().quit(1 if _echecs > 0 else 0)
@@ -69,6 +75,222 @@ func _suite_save_manager() -> void:
 
 	_verifier(SaveManager.effacer(), "la sauvegarde s'efface")
 	_verifier(not SaveManager.existe(), "le fichier a bien disparu")
+
+
+func _suite_exp_curve() -> void:
+	print("\n-- ExpCurve --")
+	# Paliers de référence des quatre courbes. Ce sont les valeurs de la série
+	# dont le prototype s'inspire : si l'une bouge, c'est que la formule a été
+	# retouchée par accident.
+	var attendus := {
+		ExpCurve.Courbe.RAPIDE: [800, 100000, 800000],
+		ExpCurve.Courbe.MOYENNE_RAPIDE: [1000, 125000, 1000000],
+		ExpCurve.Courbe.MOYENNE_LENTE: [560, 117360, 1059860],
+		ExpCurve.Courbe.LENTE: [1250, 156250, 1250000],
+	}
+
+	var niveaux := PackedInt32Array([10, 50, 100])
+
+	for courbe: ExpCurve.Courbe in attendus:
+		var paliers: Array = attendus[courbe]
+		for index in niveaux.size():
+			var niveau := niveaux[index]
+			var obtenu := ExpCurve.total_au_niveau(courbe, niveau)
+			_verifier(obtenu == paliers[index],
+				"courbe %d, niveau %d : %d (attendu %d)" % [courbe, niveau, obtenu, paliers[index]])
+
+		_verifier(ExpCurve.total_au_niveau(courbe, 1) == 0, "courbe %d : le niveau 1 part de zéro" % courbe)
+		_verifier(ExpCurve.niveau_pour_total(courbe, paliers[1]) == 50,
+			"courbe %d : le total du niveau 50 redonne le niveau 50" % courbe)
+		_verifier(ExpCurve.palier_suivant(courbe, ExpCurve.NIVEAU_MAX) == 0,
+			"courbe %d : rien à gagner au niveau maximum" % courbe)
+
+
+func _suite_stats() -> void:
+	print("\n-- Stats --")
+	# Base 100, IV et EV au maximum, niveau 100 : le haut du modèle, là où une
+	# erreur d'arrondi se voit le mieux.
+	var parfaite := Stats.calculer(Stats.Type.ATK, 100, 31, 252, 100)
+	_verifier(parfaite == 299, "attaque parfaite au niveau 100 : %d (attendu 299)" % parfaite)
+
+	var pv := Stats.calculer(Stats.Type.PV, 100, 31, 252, 100)
+	_verifier(pv == 404, "PV parfaits au niveau 100 : %d (attendu 404)" % pv)
+
+	var nue := Stats.calculer(Stats.Type.ATK, 100, 0, 0, 100)
+	_verifier(parfaite > nue, "IV 31 + EV 252 bat mesurablement IV 0 + EV 0 (%d contre %d)" % [parfaite, nue])
+
+	var haussee := Stats.calculer(Stats.Type.ATK, 100, 31, 252, 100, NatureData.HAUSSE)
+	var baissee := Stats.calculer(Stats.Type.ATK, 100, 31, 252, 100, NatureData.BAISSE)
+	_verifier(haussee == 328, "une nature +Atk donne 328 (obtenu %d)" % haussee)
+	_verifier(baissee == 269, "une nature −Atk donne 269 (obtenu %d)" % baissee)
+	_verifier(Stats.calculer(Stats.Type.PV, 100, 31, 252, 100, NatureData.HAUSSE) == pv,
+		"une nature ne touche jamais aux PV")
+
+	_verifier(is_equal_approx(Stats.multiplicateur_palier(0), 1.0), "le palier zéro ne change rien")
+	_verifier(is_equal_approx(Stats.multiplicateur_palier(3), 2.5), "+3 paliers multiplient par 2,5")
+	_verifier(is_equal_approx(Stats.multiplicateur_palier(-3), 0.4), "−3 paliers multiplient par 0,4")
+	_verifier(is_equal_approx(Stats.multiplicateur_palier(9), Stats.multiplicateur_palier(3)),
+		"les paliers sont bornés au-delà de +3")
+
+	var bornes := Stats.borner_evs(PackedInt32Array([300, 300, 300, 300, 300, 300]))
+	var total := 0
+	for valeur in bornes:
+		total += valeur
+	_verifier(bornes[0] == Stats.EV_MAX_PAR_STAT, "les EV plafonnent à 252 par statistique")
+	_verifier(total == Stats.EV_MAX_TOTAL, "les EV plafonnent à 510 au total (obtenu %d)" % total)
+
+
+func _suite_natures() -> void:
+	print("\n-- Natures --")
+	var toutes := NatureData.catalogue()
+	_verifier(toutes.size() == 25, "le catalogue compte 25 natures (obtenu %d)" % toutes.size())
+
+	var neutres := 0
+	var noms := {}
+	for nature in toutes:
+		if nature.est_neutre():
+			neutres += 1
+		noms[nature.nom] = true
+	_verifier(neutres == 5, "5 natures sont neutres (obtenu %d)" % neutres)
+	_verifier(noms.size() == 25, "les 25 noms sont distincts (obtenu %d)" % noms.size())
+
+	var tranchante := NatureData.par_nom(&"TRANCHANTE")
+	_verifier(tranchante != null and is_equal_approx(tranchante.multiplicateur(Stats.Type.ATK), 1.1),
+		"TRANCHANTE augmente l'attaque de 10 %")
+	_verifier(tranchante != null and is_equal_approx(tranchante.multiplicateur(Stats.Type.DEF_SPE), 0.9),
+		"TRANCHANTE diminue la défense spéciale de 10 %")
+	_verifier(tranchante != null and is_equal_approx(tranchante.multiplicateur(Stats.Type.VIT), 1.0),
+		"TRANCHANTE ne touche pas au reste")
+
+	var stable := NatureData.par_nom(&"STABLE")
+	_verifier(stable != null and stable.est_neutre(), "STABLE est neutre")
+
+
+func _suite_type_chart() -> void:
+	print("\n-- TypeChart --")
+	var table := Database.table_types()
+	_verifier(table != null, "la table des types est chargée")
+	if table == null:
+		return
+
+	_verifier(table.multiplicateurs.size() == 25, "la table compte 25 valeurs")
+
+	# Le pentagone de GAME_DESIGN.md : chacun bat le suivant, est résisté par le
+	# précédent, neutre partout ailleurs. Vérifié case par case plutôt que sur
+	# quelques exemples — c'est une table écrite à la main.
+	var conforme := true
+	for attaquant in Substrat.NOMBRE:
+		for defenseur in Substrat.NOMBRE:
+			var attendu := 1.0
+			if (attaquant + 1) % Substrat.NOMBRE == defenseur:
+				attendu = 2.0
+			elif (defenseur + 1) % Substrat.NOMBRE == attaquant:
+				attendu = 0.5
+			if not is_equal_approx(table.multiplicateur(attaquant, defenseur), attendu):
+				conforme = false
+				printerr("  table : %s contre %s vaut %f, attendu %f" % [
+					Substrat.nom(attaquant), Substrat.nom(defenseur),
+					table.multiplicateur(attaquant, defenseur), attendu,
+				])
+	_verifier(conforme, "la table respecte le pentagone cyclique, case par case")
+
+	_verifier(is_equal_approx(table.multiplicateur(Substrat.Type.AUCUN, Substrat.Type.VIDE), 1.0),
+		"une capacité sans substrat est toujours neutre")
+
+
+func _suite_damage() -> void:
+	print("\n-- Damage --")
+	var brut := Damage.base(50, 72, 120, 100)
+	_verifier(brut == 40, "dégâts bruts d'une SATURATION niveau 50 : %d (attendu 40)" % brut)
+
+	var plein := Damage.calculer(50, 72, 120, 100, 2.0, true, 1.0)
+	_verifier(plein == 120, "super-efficace + substrat identique : %d (attendu 120)" % plein)
+
+	var sans_stab := Damage.calculer(50, 72, 120, 100, 2.0, false, 1.0)
+	_verifier(sans_stab == 80, "sans bonus de substrat : %d (attendu 80)" % sans_stab)
+
+	_verifier(Damage.calculer(1, 35, 1, 255, 0.5, false, Damage.ALEA_MIN) == 1,
+		"un coup dérisoire fait quand même un point")
+	_verifier(Damage.calculer(50, 0, 120, 100, 1.0, false, 1.0) == 0,
+		"une capacité sans puissance n'inflige rien")
+	_verifier(Damage.calculer(50, 72, 120, 100, 0.0, true, 1.0) == 0,
+		"une immunité complète passe outre le plancher")
+
+	var faible := Damage.calculer(50, 72, 120, 100, 1.0, false, Damage.ALEA_MIN)
+	var fort := Damage.calculer(50, 72, 120, 100, 1.0, false, Damage.ALEA_MAX)
+	_verifier(faible < fort, "l'aléa fait varier le résultat (%d à %d)" % [faible, fort])
+
+	_verifier(Damage.stat_efficace(100, 3) == 250, "trois crans d'attaque portent 100 à 250")
+	_verifier(Damage.stat_efficace(100, -3) == 40, "trois crans de défense ramènent 100 à 40")
+
+
+func _suite_instance() -> void:
+	print("\n-- Instance --")
+	# Espèce fabriquée en mémoire : cette suite teste le modèle, pas le contenu
+	# de data/species/ qui arrive dans la PR suivante.
+	var cobaye := SpeciesData.new()
+	cobaye.nom = &"COBAYE"
+	cobaye.substrat_primaire = Substrat.Type.SIGNAL
+	cobaye.stats_base = PackedInt32Array([50, 60, 40, 70, 45, 55])
+	cobaye.courbe = ExpCurve.Courbe.MOYENNE_RAPIDE
+	cobaye.apprentissage = [
+		[1, &"impulsion"], [1, &"porteuse"], [9, &"affutage"],
+		[14, &"decharge"], [19, &"saturation"],
+	]
+
+	_verifier(cobaye.capacites_a_la_rencontre(1).size() == 2, "au niveau 1, deux capacités connues")
+	_verifier(cobaye.capacites_a_la_rencontre(50).size() == MoveData.EMPLACEMENTS,
+		"au-delà de quatre capacités, seules les quatre dernières restent")
+	_verifier(not cobaye.capacites_a_la_rencontre(50).has(&"impulsion"),
+		"la plus ancienne capacité est celle qui saute")
+	_verifier(cobaye.partage_le_substrat(Substrat.Type.SIGNAL), "le substrat primaire donne le bonus")
+	_verifier(not cobaye.partage_le_substrat(Substrat.Type.AUCUN), "le neutre ne donne aucun bonus")
+
+	var hasard := RandomNumberGenerator.new()
+	hasard.seed = 1789
+
+	var creature := Instance.creer(cobaye, 20, hasard)
+	_verifier(creature != null, "une instance se crée")
+	if creature == null:
+		return
+
+	_verifier(creature.pv_courants == creature.pv_max(), "elle naît en pleine forme")
+	_verifier(creature.ancrage == Instance.ANCRAGE_MAX, "elle naît pleinement ancrée")
+	_verifier(creature.capacites.size() == MoveData.EMPLACEMENTS, "elle porte quatre capacités")
+	_verifier(int(creature.capacites[0]["pp"]) > 0, "ses PP sont lus depuis data/moves/")
+
+	var avant := creature.pv_courants
+	_verifier(creature.subir(1000000) == avant, "on ne retire jamais plus que ce qui restait")
+	_verifier(creature.est_hors_combat(), "à zéro PV, elle est hors combat")
+	creature.restaurer()
+	_verifier(creature.pv_courants == creature.pv_max(), "une tuile Ancre la remet à neuf")
+
+	_verifier(creature.ajuster_ancrage(-8) == Instance.ANCRAGE_MAX - 8, "une SATURATION coûte 8 d'ancrage")
+	_verifier(creature.ajuster_ancrage(-1000) == 0, "l'ancrage ne passe pas sous zéro")
+	_verifier(creature.ajuster_ancrage(1000) == Instance.ANCRAGE_MAX, "et ne dépasse pas 100")
+
+	_verifier(not creature.apprendre(&"impulsion"), "on n'apprend pas une cinquième capacité")
+	_verifier(creature.remplacer_capacite(0, &"derive"), "on remplace un emplacement")
+	_verifier(creature.connait(&"derive"), "la capacité remplaçante est bien là")
+	_verifier(creature.consommer_pp(0), "un PP se consomme")
+
+	var gagnes := creature.gagner_de_lxp(ExpCurve.total_au_niveau(cobaye.courbe, 25) - creature.xp)
+	_verifier(gagnes == 5 and creature.niveau == 25, "l'XP fait franchir plusieurs niveaux d'un coup")
+
+	creature.gagner_des_evs(PackedInt32Array([300, 300, 300, 300, 300, 300]))
+	var total_evs := 0
+	for valeur in creature.evs:
+		total_evs += valeur
+	_verifier(total_evs == Stats.EV_MAX_TOTAL, "les EV gagnés sont bornés à 510")
+
+	var solide := Instance.creer(cobaye, 50, hasard)
+	solide.ivs = PackedInt32Array([31, 31, 31, 31, 31, 31])
+	var fragile := Instance.creer(cobaye, 50, hasard)
+	fragile.ivs = PackedInt32Array([0, 0, 0, 0, 0, 0])
+	_verifier(solide.stat(Stats.Type.ATK) > fragile.stat(Stats.Type.ATK),
+		"à niveau égal, les IV parfaits l'emportent (%d contre %d)" % [
+			solide.stat(Stats.Type.ATK), fragile.stat(Stats.Type.ATK),
+		])
 
 
 func _verifier(condition: bool, libelle: String) -> void:
