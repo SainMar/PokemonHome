@@ -1,0 +1,128 @@
+extends Node2D
+## La scène d'overworld : une seule, qui se recharge de zone en zone.
+##
+## Le `TileMapLayer` est **construit par code** depuis la grille ASCII de
+## `MapData`. Aucune carte n'est peinte à la main dans l'éditeur : une carte
+## peinte cesse d'être modifiable depuis les données, et `ARCHITECTURE.md`
+## l'interdit.
+##
+## Passer d'une zone à l'autre ne change pas de scène — on reconstruit la
+## tuilerie et on repose le joueur, sous le fondu de `SceneRouter`. Recharger la
+## scène entière ferait repayer l'instanciation du joueur et de la caméra pour
+## rien, et ferait clignoter la caméra à l'arrivée.
+
+const TAILLE_TUILE := 16
+
+## Zoom de caméra. Deux et pas 1,67 : `GAME_DESIGN.md` annonce une fenêtre de 9×9
+## tuiles, mais 9 tuiles dans 240 pixels demanderaient un facteur fractionnaire,
+## qui détruit le pixel art. À zoom 2 on voit 7,5 × 10 tuiles — le cadrage le plus
+## proche que la contrainte d'échelle entière autorise en portrait.
+const ZOOM := Vector2(2, 2)
+
+## Durée d'affichage d'un message de refus, en secondes.
+const DUREE_MESSAGE := 2.5
+
+@onready var _tuiles: TileMapLayer = $Tuiles
+@onready var _joueur: GridMover = $Joueur
+@onready var _camera: Camera2D = $Joueur/Camera
+@onready var _message: Label = $Interface/Message
+
+var _carte: MapData
+
+## Vrai pendant un changement de zone. Poser le joueur à l'arrivée réémet
+## `case_atteinte` : sans ce garde-fou, une case d'arrivée qui serait elle-même un
+## passage renverrait aussitôt d'où l'on vient.
+var _change_de_zone := false
+
+
+func _ready() -> void:
+	_message.hide()
+	_joueur.case_atteinte.connect(_sur_case_atteinte)
+	_charger(GameState.zone, GameState.position_grille)
+
+
+## Monte une zone et y pose le joueur. `arrivee` hors carte — ou sur une case
+## solide — retombe sur le point de départ de la zone : une sauvegarde d'une
+## version antérieure ne doit pas coincer le joueur dans un mur.
+func _charger(identifiant: StringName, arrivee: Vector2i) -> void:
+	var carte := Database.carte(identifiant) as MapData
+	if carte == null:
+		push_error("World : zone introuvable — %s" % identifiant)
+		return
+
+	_carte = carte
+	_joueur.carte = carte
+	_peindre()
+	_cadrer_la_camera()
+
+	var case := arrivee
+	if not carte.contient(case) or carte.est_solide(case):
+		case = carte.depart
+
+	GameState.zone = identifiant
+	_joueur.poser_sur(case)
+
+
+## Reporte la grille ASCII sur le `TileMapLayer`, case par case.
+func _peindre() -> void:
+	_tuiles.clear()
+	for y in _carte.hauteur():
+		for x in _carte.largeur():
+			var case := Vector2i(x, y)
+			_tuiles.set_cell(case, 0, Vector2i(_carte.index_de_tuile(case), 0))
+
+
+## Borne la caméra aux bords de la zone, pour qu'aucun hors-carte n'apparaisse.
+func _cadrer_la_camera() -> void:
+	_camera.zoom = ZOOM
+	# Le lissage brouille le pixel art : la caméra se pose sur des positions
+	# fractionnaires et les tuiles se mettent à baver d'un pixel.
+	_camera.position_smoothing_enabled = false
+	_camera.limit_left = 0
+	_camera.limit_top = 0
+	_camera.limit_right = _carte.largeur() * TAILLE_TUILE
+	_camera.limit_bottom = _carte.hauteur() * TAILLE_TUILE
+
+
+func _sur_case_atteinte(case: Vector2i) -> void:
+	if _carte == null or _change_de_zone:
+		return
+
+	if _carte.est_ancre(case):
+		_restaurer_lequipe(case)
+
+	var passage := _carte.warp_sur(case)
+	if passage != null:
+		_emprunter(passage)
+
+
+## La tuile Ancre remet l'équipe à neuf et fixe le point de réapparition. C'est le
+## seul endroit du jeu où l'ancrage revient à 100 sans consommer un tour.
+func _restaurer_lequipe(case: Vector2i) -> void:
+	for creature: Instance in GameState.equipe:
+		creature.restaurer()
+	GameState.position_grille = case
+
+
+func _emprunter(passage: WarpData) -> void:
+	if passage.est_conditionne() and not GameState.a_flag(passage.flag_requis):
+		_afficher(passage.message_refus)
+		return
+
+	_change_de_zone = true
+	await SceneRouter.fondu_vers_noir()
+	_charger(passage.vers, passage.arrivee)
+	GameState.position_grille = _joueur.case
+	_change_de_zone = false
+	await SceneRouter.fondu_depuis_noir()
+
+
+## Affichage provisoire : un simple Label. PR-10 apporte la vraie boîte de
+## dialogue rétro, et ce nœud disparaîtra avec elle.
+func _afficher(texte: String) -> void:
+	if texte.is_empty():
+		return
+	_message.text = texte
+	_message.show()
+	await get_tree().create_timer(DUREE_MESSAGE).timeout
+	_message.hide()
