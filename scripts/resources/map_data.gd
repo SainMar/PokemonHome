@@ -9,17 +9,21 @@ extends Resource
 ## peinte à la main dans l'éditeur Godot**, sous peine de ne plus être modifiable
 ## depuis les données.
 ##
-## Légende, de `GAME_DESIGN.md` :
-## `.` sol · `:` `c` `v` rencontres · `B` bâtiment · `T` pylône · `#` bord
-## `H` ancre (soin complet) · `W` passage entre zones.
-
-## Ordre des tuiles dans `assets/tiles/overworld_atlas.png`. L'index de ce tableau
-## est la coordonnée d'atlas : `tools/make_overworld_atlas.py` peint dans le même
-## ordre, et les deux listes doivent rester alignées.
-const SYMBOLES := [".", ":", "c", "v", "B", "T", "H", "W"]
+## Légende, étendue par rapport à `GAME_DESIGN.md` pour tirer parti de
+## l'autotuilage — ni arbres ni chemins n'existaient dans le prototype :
+## `.` herbe · `A` arbres · `p` chemin · `:` `c` `v` rencontres · `B` bâtiment
+## `#` bord · `H` ancre (soin complet) · `W` passage entre zones.
+##
+## Le pylône `T` du prototype a disparu : le jeu de tuiles n'en propose aucun, et
+## lui donner l'allure d'un arbre l'aurait rendu indiscernable d'un arbre.
+##
+## Ce fichier ne dit que ce qu'une case **est**. De quoi elle a l'air appartient
+## à `scripts/gfx/tuilerie.gd` : les deux sont séparés pour qu'un changement de
+## jeu de tuiles ne puisse jamais changer le gameplay.
+const SYMBOLES := [".", "A", "p", ":", "c", "v", "B", "H", "W"]
 
 ## Ce qui arrête le joueur. Le bord `#` en fait partie : une carte est close.
-const SOLIDES := ["#", "B", "T"]
+const SOLIDES := ["#", "B", "A"]
 
 const SYMBOLE_ANCRE := "H"
 const SYMBOLE_PASSAGE := "W"
@@ -67,13 +71,6 @@ func symbole(case: Vector2i) -> String:
 	if not contient(case):
 		return "#"
 	return grille[case.y][case.x]
-
-
-## Index d'atlas d'une case, pour `TileMapLayer.set_cell()`. Un symbole inconnu
-## retombe sur le bord plutôt que de laisser un trou dans la carte.
-func index_de_tuile(case: Vector2i) -> int:
-	var index := SYMBOLES.find(symbole(case))
-	return index if index >= 0 else SYMBOLES.find("B")
 
 
 func est_solide(case: Vector2i) -> bool:
