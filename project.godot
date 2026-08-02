@@ -25,6 +25,8 @@ config/icon="res://icon.svg"
 Database="*res://autoload/database.gd"
 GameState="*res://autoload/game_state.gd"
 SaveManager="*res://autoload/save_manager.gd"
+; Après Database : il lui demande l'espèce quand aucun fichier n'a été déposé.
+AssetRegistry="*res://autoload/asset_registry.gd"
 SceneRouter="*res://autoload/scene_router.gd"
 Audio="*res://autoload/audio.gd"
 
