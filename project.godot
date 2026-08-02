@@ -10,9 +10,23 @@ config_version=5
 
 config/name="SEUIL"
 config/description="RPG 2D rétro — collecteur d'instances. Chapitre I."
-run/main_scene="res://scenes/gate.tscn"
+run/main_scene="res://scenes/boot.tscn"
+
+; 60 IPS : au-delà, un jeu 2D au tour par tour ne gagne rien et vide la batterie
+; de l'iPhone pour rien.
+run/max_fps=60
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
+
+[autoload]
+
+; L'ordre compte : Godot instancie de haut en bas, et SaveManager s'adresse à
+; GameState dès qu'on lui demande de charger.
+Database="*res://autoload/database.gd"
+GameState="*res://autoload/game_state.gd"
+SaveManager="*res://autoload/save_manager.gd"
+SceneRouter="*res://autoload/scene_router.gd"
+Audio="*res://autoload/audio.gd"
 
 [display]
 
