@@ -1,0 +1,17 @@
+# Godot 4
+.godot/
+.import/
+export.cfg
+export_credentials.cfg
+
+# Builds
+builds/
+*.ipa
+*.dmg
+*.zip
+ios_xcode/
+
+# Système
+.DS_Store
+*.tmp
+*.swp
