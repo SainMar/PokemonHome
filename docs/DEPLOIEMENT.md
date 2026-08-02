@@ -3,12 +3,17 @@
 Procédure complète, à refaire à chaque build. Compter 20 minutes la première fois,
 3 minutes ensuite.
 
-> **État de validation.** Les étapes 1 à 3 ont été exécutées et vérifiées sur le Mac
-> d'Arthur. Les étapes 4 à 7 (Xcode, signature, appareil) n'ont **pas** pu être
-> exécutées : elles exigent Xcode installé, un iPhone physique et un Apple ID
-> connecté. Elles sont écrites d'après la documentation officielle Godot et Apple,
-> et **doivent être considérées comme non vérifiées tant qu'Arthur ne les a pas
-> parcourues.** Les points de rupture attendus sont listés au § Pannes connues.
+> **État de validation, au 2 août 2026.**
+>
+> - Étapes 0 à 2 : **exécutées et vérifiées**. Modèles d'exportation installés
+>   (1,22 Go, archive vérifiée), `ios.zip` présent.
+> - Étape 3, cible **macOS** : **exécutée et vérifiée**, produit un `builds/seuil.app`.
+>   La chaîne d'export fonctionne donc réellement sur au moins une plateforme.
+> - Étape 3, cible **iOS** : **échoue encore**, sur l'unique motif « L'identifiant
+>   de l'équipe de l'App Store n'est pas spécifiée ». Voir § 3 bis — il manque une
+>   seule valeur, à récupérer par Arthur.
+> - Étapes 4 à 7 (Xcode, signature, appareil) : **non vérifiées**, elles exigent un
+>   iPhone physique. Écrites d'après la documentation officielle Godot et Apple.
 
 ---
 
@@ -74,6 +79,37 @@ la signature appartient à Xcode. C'est normal.
 > le débogueur distant et les messages d'erreur. `--export-release` seulement pour
 > un build destiné à durer.
 
+## 3 bis. Renseigner l'identifiant d'équipe — le point de blocage actuel
+
+Godot refuse l'export iOS tant que `application/app_store_team_id` est vide dans
+`export_presets.cfg`. C'est une chaîne de 10 caractères, propre au compte Apple.
+
+Elle **n'existe pas encore localement** : un Apple ID connecté dans Xcode ne suffit
+pas, il faut avoir créé au moins un certificat de développement. Le plus court :
+
+1. Xcode → Settings → **Accounts** → sélectionner l'Apple ID.
+2. **Manage Certificates…** → bouton **+** → **Apple Development**.
+3. Fermer. Vérifier au terminal :
+
+```bash
+security find-identity -v -p codesigning
+# -> 1) XXXX "Apple Development: prenom.nom@exemple.com (ABCD123456)"
+#                                                        ^^^^^^^^^^ l'identifiant d'équipe
+```
+
+Alternative sans Xcode : https://developer.apple.com/account → **Membership details**
+→ champ *Team ID*.
+
+Reporter ensuite la valeur dans `export_presets.cfg` :
+
+```
+application/app_store_team_id="ABCD123456"
+```
+
+> Ce fichier est versionné et l'identifiant d'équipe n'est pas un secret — il
+> apparaît dans tout binaire signé. Le committer est sans risque et évite d'avoir
+> à le ressaisir à chaque poste.
+
 ## 4. Ouvrir dans Xcode et signer
 
 1. Ouvrir `builds/ios/seuil.xcodeproj`.
@@ -119,6 +155,8 @@ pratique — pas avant.
 | Symptôme | Cause | Remède |
 |---|---|---|
 | `No export template found` | Modèles absents ou version différente de Godot | § 1, et vérifier que le nom du dossier correspond exactement à `godot --version` |
+| `Impossible d'exporter pour universal ou x86_64 si le format de texture ETC2 ASTC est désactivé` | `import_etc2_astc` à faux : le renderer Compatibility s'en sert sur mobile | Corrigé dans `project.godot`. Le message n'apparaît qu'à l'export, jamais au lancement |
+| `L'identifiant de l'équipe de l'App Store n'est pas spécifiée` | `app_store_team_id` vide | § 3 bis |
 | `Signing for "seuil" requires a development team` | Aucune Team sélectionnée | § 4.4 |
 | `Failed to register bundle identifier` | Identifiant déjà utilisé par un autre compte | § 4.5, en changer |
 | L'app se lance puis se ferme aussitôt | Certificat non approuvé sur l'appareil | § 6 |
