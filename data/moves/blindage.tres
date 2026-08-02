@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="MoveData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/move_data.gd" id="1_move"]
+
+[resource]
+script = ExtResource("1_move")
+nom = &"BLINDAGE"
+substrat = -1
+categorie = 2
+puissance = 0
+precision = 100
+pp = 20
+cout_ancrage = 0
+priorite = 0
+stat_affectee = 2
+paliers_effet = 1
+chance_effet = 100
+description = "Se referme d'un cran. Rien n'entre, plus grand-chose ne sort non plus."

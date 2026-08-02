@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="MoveData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/move_data.gd" id="1_move"]
+
+[resource]
+script = ExtResource("1_move")
+nom = &"ITERATION"
+substrat = 1
+categorie = 1
+puissance = 40
+precision = 100
+pp = 25
+cout_ancrage = 0
+priorite = 0
+stat_affectee = 1
+paliers_effet = 0
+chance_effet = 100
+description = "Repasse la même opération jusqu'à ce que quelque chose cède."
