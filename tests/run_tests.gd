@@ -27,6 +27,7 @@ func _ready() -> void:
 	_suite_cartes()
 	await _suite_grid_mover()
 	await _suite_tactile()
+	_suite_sprites()
 
 	print("\n%d test(s), %d échec(s)" % [_total, _echecs])
 	get_tree().quit(1 if _echecs > 0 else 0)
@@ -580,6 +581,81 @@ func _suite_tactile() -> void:
 	_verifier(zone.size.x < get_viewport().get_visible_rect().size.x,
 		"elle est strictement plus étroite que le viewport")
 	zone.free()
+
+
+func _suite_sprites() -> void:
+	print("\n-- SpriteForge --")
+
+	# Déterminisme : c'est la propriété qui permet de traiter un sprite généré
+	# comme un asset. Deux fabrications indépendantes doivent donner exactement
+	# les mêmes octets, sinon la créature change d'apparence entre deux parties.
+	var piline := Database.espece(&"piline")
+	var premiere := SpriteForge.fabriquer(piline).get_image()
+	var seconde := SpriteForge.fabriquer(piline).get_image()
+	_verifier(premiere.get_data() == seconde.get_data(),
+		"deux fabrications de PILINE donnent exactement la même image")
+
+	_verifier(premiere.get_width() == SpriteForge.COTE_SPRITE and premiere.get_height() == SpriteForge.COTE_SPRITE,
+		"le sprite fait bien 96x96, la taille imposée par ONESHOT.md")
+
+	var toutes_correctes := true
+	var empreintes := {}
+
+	for identifiant: StringName in Database.identifiants(&"especes"):
+		var image := SpriteForge.fabriquer(Database.espece(identifiant)).get_image()
+
+		if image.get_width() != SpriteForge.COTE_SPRITE or image.get_height() != SpriteForge.COTE_SPRITE:
+			printerr("  %s : mauvaise dimension" % identifiant)
+			toutes_correctes = false
+
+		# Symétrie de la silhouette, et d'elle seule : l'algorithme ne travaille
+		# qu'une moitié et la reflète, mais la passe d'éclairage vient ensuite
+		# poser une lumière fixe en haut à gauche. Les couleurs sont donc
+		# volontairement asymétriques — c'est ce qui donne du volume. Comparer
+		# les alphas teste ce qui doit l'être.
+		var symetrique := true
+		var remplis := 0
+		for y in image.get_height():
+			for x in image.get_width():
+				var opaque := image.get_pixel(x, y).a > 0.0
+				if opaque:
+					remplis += 1
+				if opaque != (image.get_pixel(image.get_width() - 1 - x, y).a > 0.0):
+					symetrique = false
+		if not symetrique:
+			printerr("  %s : silhouette asymétrique" % identifiant)
+			toutes_correctes = false
+
+		# Une créature qui ne remplit presque rien serait informe. Le seuil est
+		# bas exprès : il attrape le sprite vide, pas le sprite maigre.
+		var taux := float(remplis) / float(image.get_width() * image.get_height())
+		if taux < 0.15:
+			printerr("  %s : silhouette quasi vide (%.0f %%)" % [identifiant, taux * 100.0])
+			toutes_correctes = false
+
+		empreintes[Marshalls.raw_to_base64(image.get_data())] = identifiant
+
+	_verifier(toutes_correctes, "les 18 sprites sont au bon format, symétriques et remplis")
+	_verifier(empreintes.size() == 18,
+		"les 18 créatures sont visuellement distinctes (%d silhouettes uniques)" % empreintes.size())
+
+	var avant := SpriteForge.fabriquer(piline, SpriteForge.Face.AVANT).get_image()
+	var arriere := SpriteForge.fabriquer(piline, SpriteForge.Face.ARRIERE).get_image()
+	_verifier(avant.get_data() != arriere.get_data(), "la face arrière diffère de la face avant")
+
+	print("\n-- AssetRegistry --")
+	AssetRegistry.oublier()
+	var texture := AssetRegistry.sprite_creature(&"abysse")
+	_verifier(texture != null, "le registre rend un sprite quand aucun fichier n'est déposé")
+	_verifier(AssetRegistry.sprite_creature(&"abysse") == texture,
+		"et garde le même en mémoire au lieu de le refabriquer")
+	_verifier(AssetRegistry.sprite_creature(&"inconnue") == null,
+		"une espèce inexistante ne rend rien plutôt qu'un sprite au hasard")
+
+	var tuilerie := AssetRegistry.tileset(&"faubourgs")
+	_verifier(tuilerie != null, "le registre rend une tuilerie")
+	_verifier(AssetRegistry.tileset(&"faille") == tuilerie,
+		"une zone sans tuilerie propre retombe silencieusement sur la commune")
 
 
 func _toucher(cible: Control, ou: Vector2, appuye: bool) -> void:

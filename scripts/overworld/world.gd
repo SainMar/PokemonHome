@@ -81,6 +81,10 @@ func _charger(identifiant: StringName, arrivee: Vector2i) -> void:
 
 	_carte = carte
 	_joueur.carte = carte
+	# La tuilerie passe par le registre et non par la scène : déposer un
+	# `faille_tileset.tres` donnerait à la Faille ses propres tuiles sans toucher
+	# une ligne d'ici.
+	_tuiles.tile_set = AssetRegistry.tileset(identifiant)
 	_peindre()
 	_cadrer_la_camera()
 
