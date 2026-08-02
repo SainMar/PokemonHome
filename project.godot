@@ -1,0 +1,48 @@
+; Configuration du projet SEUIL.
+;
+; Ce fichier est lisible par Godot ET par un humain : on l'édite à la main quand
+; c'est plus clair que de cliquer dans l'éditeur. Godot le réécrit à chaque
+; sauvegarde des réglages, en conservant les clés inconnues.
+
+config_version=5
+
+[application]
+
+config/name="SEUIL"
+config/description="RPG 2D rétro — collecteur d'instances. Chapitre I."
+run/main_scene="res://scenes/gate.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+config/icon="res://icon.svg"
+
+[display]
+
+; 240x320 : résolution de base portrait, façon Game Boy Advance tourné.
+; L'iPhone étant bien plus grand, tout l'intérêt est dans le mode d'étirement.
+window/size/viewport_width=240
+window/size/viewport_height=320
+
+; canvas_items + keep : Godot met à l'échelle le rendu 2D en conservant le ratio.
+; Combiné au filtrage Nearest, c'est ce qui préserve des pixels carrés et nets.
+window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
+
+; 1 = portrait verrouillé (DisplayServer.SCREEN_PORTRAIT).
+window/handheld/orientation=1
+
+[rendering]
+
+; Compatibility : le renderer le moins exigeant, celui qui passe partout sur
+; mobile. Le jeu est en 2D pixel art, aucun besoin des renderers supérieurs.
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+
+; 0 = Nearest. Sans ça, le pixel art est interpolé et devient flou dès la
+; moindre mise à l'échelle. C'est le réglage le plus important du fichier.
+textures/canvas_textures/default_texture_filter=0
+
+; Sans ça, aucun export ne part : Godot refuse d'exporter vers iOS comme vers
+; macOS tant que le format ETC2/ASTC n'est pas importé, parce que le renderer
+; Compatibility s'en sert sur mobile. Le message d'erreur n'apparaît qu'au moment
+; de l'export, ce qui explique qu'on ne l'ait pas vu avant d'avoir les modèles
+; d'exportation. Coût : le temps d'import des textures, négligeable ici.
+textures/vram_compression/import_etc2_astc=true

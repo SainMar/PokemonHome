@@ -1,0 +1,30 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/gate.gd" id="1_gate"]
+[ext_resource type="TileSet" path="res://assets/tiles/gate_tileset.tres" id="2_tileset"]
+[ext_resource type="Texture2D" path="res://assets/tiles/gate_atlas.png" id="3_atlas"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_marqueur"]
+atlas = ExtResource("3_atlas")
+region = Rect2(48, 0, 16, 16)
+
+[node name="Gate" type="Node2D"]
+script = ExtResource("1_gate")
+
+[node name="Damier" type="TileMapLayer" parent="."]
+position = Vector2(48, 88)
+tile_set = ExtResource("2_tileset")
+
+[node name="Marqueur" type="Sprite2D" parent="."]
+position = Vector2(120, 264)
+centered = false
+texture = SubResource("AtlasTexture_marqueur")
+
+[node name="Interface" type="CanvasLayer" parent="."]
+
+[node name="Infos" type="Label" parent="Interface"]
+offset_left = 6.0
+offset_top = 6.0
+offset_right = 234.0
+offset_bottom = 84.0
+theme_override_font_sizes/font_size = 10
