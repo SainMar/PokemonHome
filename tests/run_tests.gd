@@ -26,6 +26,7 @@ func _ready() -> void:
 	_suite_especes()
 	_suite_cartes()
 	await _suite_grid_mover()
+	await _suite_tactile()
 
 	print("\n%d test(s), %d échec(s)" % [_total, _echecs])
 	get_tree().quit(1 if _echecs > 0 else 0)
@@ -511,6 +512,93 @@ func _suite_grid_mover() -> void:
 	_verifier(mobile.case == Vector2i(2, 1), "une case occupée par un tiers bloque aussi")
 
 	mobile.queue_free()
+
+
+func _suite_tactile() -> void:
+	print("\n-- Tactile --")
+
+	var croix := TouchDpad.new()
+	croix.size = Vector2(84, 84)
+	add_child(croix)
+	await get_tree().process_frame
+
+	# Le pavé n'est branché sur rien : il injecte les mêmes actions que le
+	# clavier. C'est ce que ces tests vérifient — pas un état interne, mais l'état
+	# global d'entrée que `player.gd` lira.
+	await _toucher(croix, Vector2(42, 8), true)
+	_verifier(Input.is_action_pressed(&"ui_up"), "un appui en haut du pavé commande vers le haut")
+	_verifier(not Input.is_action_pressed(&"ui_down"), "et rien d'autre")
+
+	# Glisser sans relâcher : la direction doit suivre le doigt.
+	await _glisser(croix, Vector2(8, 42))
+	_verifier(Input.is_action_pressed(&"ui_left"), "glisser vers la gauche commande vers la gauche")
+	_verifier(not Input.is_action_pressed(&"ui_up"), "et relâche la direction précédente")
+
+	# Zone morte : un pouce posé pile au centre ne doit pas tirer une direction
+	# au hasard.
+	await _glisser(croix, Vector2(42, 42))
+	_verifier(not Input.is_action_pressed(&"ui_left"), "le centre du pavé ne commande rien")
+
+	# Diagonale impossible : sur une grille, l'axe dominant l'emporte toujours.
+	await _glisser(croix, Vector2(78, 60))
+	_verifier(Input.is_action_pressed(&"ui_right"), "une visée en biais retient l'axe dominant")
+	_verifier(not Input.is_action_pressed(&"ui_down"), "et jamais les deux à la fois")
+
+	await _toucher(croix, Vector2(78, 60), false)
+	_verifier(not Input.is_action_pressed(&"ui_right"), "relâcher le pavé relâche l'action")
+
+	# Quitter la scène en tenant une direction laisserait l'action pressée pour
+	# toujours, et le personnage suivant partirait tout seul.
+	await _toucher(croix, Vector2(42, 78), true)
+	_verifier(Input.is_action_pressed(&"ui_down"), "le pavé tient toujours la direction")
+	croix.get_parent().remove_child(croix)
+	await get_tree().process_frame
+	_verifier(not Input.is_action_pressed(&"ui_down"), "sortir de l'arbre relâche la direction tenue")
+	croix.free()
+
+	var bouton := TouchBouton.new()
+	bouton.size = Vector2(48, 48)
+	bouton.action = &"ui_accept"
+	add_child(bouton)
+	await get_tree().process_frame
+
+	await _toucher(bouton, Vector2(24, 24), true)
+	_verifier(Input.is_action_pressed(&"ui_accept"), "le bouton d'action injecte son action")
+	await _toucher(bouton, Vector2(24, 24), false)
+	_verifier(not Input.is_action_pressed(&"ui_accept"), "et la relâche")
+	bouton.free()
+
+	var zone := SafeArea.new()
+	add_child(zone)
+	await get_tree().process_frame
+	# En headless comme sur macOS, la zone sûre couvre toute la fenêtre : il ne
+	# doit rester que la marge de confort, jamais zéro ni une valeur négative.
+	_verifier(zone.offset_left >= SafeArea.MARGE_MINIMALE, "la zone sûre garde une marge à gauche")
+	_verifier(zone.offset_top >= SafeArea.MARGE_MINIMALE, "et en haut")
+	_verifier(zone.offset_right <= -SafeArea.MARGE_MINIMALE, "et à droite")
+	_verifier(zone.offset_bottom <= -SafeArea.MARGE_MINIMALE, "et en bas")
+	_verifier(zone.size.x < get_viewport().get_visible_rect().size.x,
+		"elle est strictement plus étroite que le viewport")
+	zone.free()
+
+
+func _toucher(cible: Control, ou: Vector2, appuye: bool) -> void:
+	var evenement := InputEventScreenTouch.new()
+	evenement.index = 0
+	evenement.position = ou
+	evenement.pressed = appuye
+	cible._gui_input(evenement)
+	# `parse_input_event` est mis en file : l'état des actions n'est à jour qu'au
+	# traitement suivant.
+	await get_tree().process_frame
+
+
+func _glisser(cible: Control, vers: Vector2) -> void:
+	var evenement := InputEventScreenDrag.new()
+	evenement.index = 0
+	evenement.position = vers
+	cible._gui_input(evenement)
+	await get_tree().process_frame
 
 
 func _verifier(condition: bool, libelle: String) -> void:
