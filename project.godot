@@ -39,3 +39,10 @@ renderer/rendering_method.mobile="gl_compatibility"
 ; 0 = Nearest. Sans ça, le pixel art est interpolé et devient flou dès la
 ; moindre mise à l'échelle. C'est le réglage le plus important du fichier.
 textures/canvas_textures/default_texture_filter=0
+
+; Sans ça, aucun export ne part : Godot refuse d'exporter vers iOS comme vers
+; macOS tant que le format ETC2/ASTC n'est pas importé, parce que le renderer
+; Compatibility s'en sert sur mobile. Le message d'erreur n'apparaît qu'au moment
+; de l'export, ce qui explique qu'on ne l'ait pas vu avant d'avoir les modèles
+; d'exportation. Coût : le temps d'import des textures, négligeable ici.
+textures/vram_compression/import_etc2_astc=true
