@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SpeciesData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/evolution_data.gd" id="1_3nnh3"]
+[ext_resource type="Script" path="res://scripts/resources/species_data.gd" id="2_iwvy1"]
+
+[resource]
+script = ExtResource("2_iwvy1")
+nom = &"MATRICE"
+substrat_primaire = 1
+stats_base = PackedInt32Array(70, 53, 59, 76, 85, 60)
+taux_capture = 58
+xp_base = 152
+courbe = 2
+evs_rapportes = PackedInt32Array(0, 0, 0, 0, 2, 0)
+apprentissage = [[1, &"iteration"], [1, &"decharge"], [19, &"bruteforce"], [27, &"blindage"]]
+forme = &"blocky"
+carnet = "Ne raisonne plus, elle énumère. Elle est arrivée au bout d'un espace que personne n'avait borné."

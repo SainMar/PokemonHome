@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SpeciesData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/evolution_data.gd" id="1_4u227"]
+[ext_resource type="Script" path="res://scripts/resources/species_data.gd" id="2_y017r"]
+
+[resource]
+script = ExtResource("2_y017r")
+nom = &"RATURE"
+substrat_primaire = 2
+stats_base = PackedInt32Array(54, 67, 55, 46, 38, 52)
+taux_capture = 160
+xp_base = 74
+evs_rapportes = PackedInt32Array(0, 1, 0, 0, 0, 0)
+apprentissage = [[1, &"extrait"], [1, &"impulsion"], [14, &"decharge"], [20, &"ingestion"]]
+forme = &"spiky"
+carnet = "Supprime les phrases qu'elle juge fausses. Sa marge d'erreur est inconnue."

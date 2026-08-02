@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SpeciesData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/evolution_data.gd" id="1_0nhcd"]
+[ext_resource type="Script" path="res://scripts/resources/species_data.gd" id="2_pfkn1"]
+
+[resource]
+script = ExtResource("2_pfkn1")
+nom = &"ECHO-9"
+stats_base = PackedInt32Array(50, 44, 36, 63, 52, 66)
+xp_base = 78
+evs_rapportes = PackedInt32Array(0, 0, 0, 0, 0, 1)
+apprentissage = [[1, &"porteuse"], [1, &"impulsion"], [13, &"decharge"], [20, &"saturation"]]
+forme = &"wide"
+carnet = "Répond aux questions avec la question précédente. Personne n'a corrigé le décalage."

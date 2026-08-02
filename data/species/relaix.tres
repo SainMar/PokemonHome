@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SpeciesData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/evolution_data.gd" id="1_5nykl"]
+[ext_resource type="Script" path="res://scripts/resources/species_data.gd" id="2_q5h0y"]
+
+[resource]
+script = ExtResource("2_q5h0y")
+nom = &"RELAIX"
+stats_base = PackedInt32Array(66, 56, 46, 81, 67, 80)
+taux_capture = 60
+xp_base = 150
+courbe = 2
+evs_rapportes = PackedInt32Array(0, 0, 0, 2, 0, 0)
+apprentissage = [[1, &"porteuse"], [1, &"decharge"], [19, &"saturation"], [26, &"affutage"]]
+forme = &"tall"
+carnet = "Relaie tout ce qu'elle capte, y compris ce qu'on ne lui a pas dit."

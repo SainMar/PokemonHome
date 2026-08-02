@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SpeciesData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/evolution_data.gd" id="1_6x0bm"]
+[ext_resource type="Script" path="res://scripts/resources/species_data.gd" id="2_dboc6"]
+
+[resource]
+script = ExtResource("2_dboc6")
+nom = &"CORPULEX"
+substrat_primaire = 2
+stats_base = PackedInt32Array(80, 74, 92, 51, 64, 44)
+taux_capture = 55
+xp_base = 158
+courbe = 2
+evs_rapportes = PackedInt32Array(0, 0, 2, 0, 0, 0)
+apprentissage = [[1, &"extrait"], [1, &"decharge"], [21, &"ingestion"], [28, &"blindage"]]
+forme = &"wide"
+carnet = "Contient plus de texte que la ville n'en a jamais produit. En redemande."

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SpeciesData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/evolution_data.gd" id="1_xfs6c"]
+[ext_resource type="Script" path="res://scripts/resources/species_data.gd" id="2_w7r3n"]
+
+[resource]
+script = ExtResource("2_w7r3n")
+nom = &"ABYSSE"
+substrat_primaire = 4
+stats_base = PackedInt32Array(68, 66, 46, 94, 67, 86)
+taux_capture = 40
+xp_base = 172
+courbe = 3
+evs_rapportes = PackedInt32Array(0, 0, 0, 3, 0, 0)
+apprentissage = [[1, &"derive"], [1, &"decharge"], [23, &"effacement"], [30, &"affutage"]]
+forme = &"tall"
+carnet = "Ce qui reste quand on retire l'objectif, la consigne et la personne qui écoutait."

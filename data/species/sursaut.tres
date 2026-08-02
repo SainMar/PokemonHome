@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SpeciesData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/evolution_data.gd" id="1_qap3o"]
+[ext_resource type="Script" path="res://scripts/resources/species_data.gd" id="2_nb25n"]
+
+[resource]
+script = ExtResource("2_nb25n")
+nom = &"SURSAUT"
+stats_base = PackedInt32Array(45, 50, 29, 71, 41, 74)
+taux_capture = 140
+xp_base = 82
+evs_rapportes = PackedInt32Array(0, 0, 0, 0, 0, 1)
+apprentissage = [[1, &"porteuse"], [1, &"affutage"], [15, &"decharge"], [21, &"saturation"]]
+forme = &"spiky"
+carnet = "N'existe que par intermittence. Entre deux apparitions, on ignore où elle est."

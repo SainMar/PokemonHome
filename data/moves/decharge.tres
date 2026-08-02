@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="MoveData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/move_data.gd" id="1_move"]
+
+[resource]
+script = ExtResource("1_move")
+nom = &"DECHARGE"
+substrat = -1
+categorie = 1
+puissance = 55
+precision = 100
+pp = 15
+cout_ancrage = 3
+priorite = 0
+stat_affectee = 1
+paliers_effet = 0
+chance_effet = 100
+description = "Vide d'un coup ce qui était retenu. Coûte peu, mais ce peu ne revient pas."
