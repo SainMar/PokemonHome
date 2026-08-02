@@ -25,7 +25,7 @@ const DUREE_MESSAGE := 2.5
 @onready var _tuiles: TileMapLayer = $Tuiles
 @onready var _joueur: GridMover = $Joueur
 @onready var _camera: Camera2D = $Joueur/Camera
-@onready var _message: Label = $Interface/Message
+@onready var _message: Label = $Interface/SafeArea/Message
 
 var _carte: MapData
 
@@ -39,6 +39,35 @@ func _ready() -> void:
 	_message.hide()
 	_joueur.case_atteinte.connect(_sur_case_atteinte)
 	_charger(GameState.zone, GameState.position_grille)
+
+
+## Le bouton d'action et la touche de validation examinent la case regardée.
+##
+## Provisoire, et assumé comme tel : c'est le branchement qui permet de juger le
+## bouton au pouce dès maintenant, avant que PR-11 ne lui donne de vrais
+## dialogues à ouvrir. Ce qui reste, c'est le chemin — savoir quelle case on
+## regarde et ce qui s'y trouve.
+func _unhandled_input(evenement: InputEvent) -> void:
+	if evenement.is_action_pressed(&"ui_accept"):
+		_examiner(_joueur.case + _joueur.direction)
+		get_viewport().set_input_as_handled()
+
+
+func _examiner(case: Vector2i) -> void:
+	if _carte == null:
+		return
+
+	for entite: Dictionary in _carte.entites:
+		if entite["case"] == case:
+			_afficher(String(entite["id"]).to_upper())
+			return
+
+	if _carte.est_ancre(case):
+		_afficher("UNE ANCRE. L'ÉQUIPE Y REPART À NEUF.")
+	elif _carte.est_solide(case):
+		_afficher("RIEN À FAIRE DE CE CÔTÉ.")
+	else:
+		_afficher(_carte.nom)
 
 
 ## Monte une zone et y pose le joueur. `arrivee` hors carte — ou sur une case
