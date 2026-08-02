@@ -64,12 +64,20 @@ Pas d'animation de marche pour l'instant : une seule pose par direction.
 
 | Chemin | Contenu | État |
 |---|---|---|
-| `tiles/overworld_atlas.png` | 8 cases de 16×16, dans l'ordre `.` `:` `c` `v` `B` `T` `H` `W` | 🟡 |
-| `tiles/overworld_tileset.tres` | la `TileSet` qui découpe l'atlas | 🟡 |
+| `tiles/punyworld_atlas.png` | pack CC0 de Shade, 27 × 65 tuiles | 🟢 **définitif** |
+| `tiles/hautes_herbes.png` | 3 variantes, dérivées du pack | 🟡 |
+| `tiles/overworld_tileset.tres` | la `TileSet` qui découpe les deux atlas | 🟢 |
 
-L'ordre des cases est fixé par `MapData.SYMBOLES` et
-`tools/make_overworld_assets.py`. Le déposant doit le respecter, ou fournir aussi
-une `TileSet` remaniée.
+C'est le seul poste **déjà définitif** du jeu. Le pack de Shade est de qualité
+finale et sous licence CC0 : il n'y a rien à y remplacer.
+
+La correspondance symbole → tuile vit dans `scripts/gfx/tuilerie.gd`, et nulle
+part ailleurs. Y toucher change l'apparence sans jamais toucher au gameplay,
+qui ne connaît que `MapData`.
+
+Ce qui manque encore au décor : les hautes herbes sont dérivées à la va-vite et
+mériteraient d'être redessinées, et aucune zone n'a de tuilerie propre — déposer
+`tiles/faille_tileset.tres` en donnerait une à la Faille sans toucher au code.
 
 Une zone peut recevoir sa propre tuilerie en déposant
 `tiles/<zone>_tileset.tres` — `faubourgs`, `ferme`, `faille`. Sans elle, les

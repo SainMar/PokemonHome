@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://21xmg7sr4xva"
-path="res://.godot/imported/overworld_atlas.png-84eb4efe7dbaae794d714ebad55ee49f.ctex"
+uid="uid://bhg1lnxr3ucrm"
+path="res://.godot/imported/punyworld_atlas.png-6165cc2da75febab4f5fa2374d96b5fc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/tiles/overworld_atlas.png"
-dest_files=["res://.godot/imported/overworld_atlas.png-84eb4efe7dbaae794d714ebad55ee49f.ctex"]
+source_file="res://assets/tiles/punyworld_atlas.png"
+dest_files=["res://.godot/imported/punyworld_atlas.png-6165cc2da75febab4f5fa2374d96b5fc.ctex"]
 
 [params]
 
