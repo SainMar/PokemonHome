@@ -10,7 +10,10 @@
 [node name="World" type="Node2D"]
 script = ExtResource("1_world")
 
-[node name="Tuiles" type="TileMapLayer" parent="."]
+[node name="Sol" type="TileMapLayer" parent="."]
+tile_set = ExtResource("2_tileset")
+
+[node name="Decor" type="TileMapLayer" parent="."]
 tile_set = ExtResource("2_tileset")
 
 [node name="Joueur" parent="." instance=ExtResource("3_player")]

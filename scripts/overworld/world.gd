@@ -22,7 +22,11 @@ const ZOOM := Vector2(2, 2)
 ## Durée d'affichage d'un message de refus, en secondes.
 const DUREE_MESSAGE := 2.5
 
-@onready var _tuiles: TileMapLayer = $Tuiles
+## Deux calques : le sol est toujours peint, le décor se pose par-dessus avec sa
+## transparence. C'est ce qui laisse voir l'herbe sous les bords arrondis des
+## lisières et des chemins — un seul calque donnerait des bords découpés au carré.
+@onready var _sol: TileMapLayer = $Sol
+@onready var _decor: TileMapLayer = $Decor
 @onready var _joueur: GridMover = $Joueur
 @onready var _camera: Camera2D = $Joueur/Camera
 @onready var _message: Label = $Interface/SafeArea/Message
@@ -84,7 +88,9 @@ func _charger(identifiant: StringName, arrivee: Vector2i) -> void:
 	# La tuilerie passe par le registre et non par la scène : déposer un
 	# `faille_tileset.tres` donnerait à la Faille ses propres tuiles sans toucher
 	# une ligne d'ici.
-	_tuiles.tile_set = AssetRegistry.tileset(identifiant)
+	var tuilerie := AssetRegistry.tileset(identifiant)
+	_sol.tile_set = tuilerie
+	_decor.tile_set = tuilerie
 	_peindre()
 	_cadrer_la_camera()
 
@@ -96,13 +102,20 @@ func _charger(identifiant: StringName, arrivee: Vector2i) -> void:
 	_joueur.poser_sur(case)
 
 
-## Reporte la grille ASCII sur le `TileMapLayer`, case par case.
+## Reporte la grille ASCII sur les deux calques, case par case. C'est `Tuilerie`
+## qui décide de l'apparence : ce script ne connaît aucune coordonnée d'atlas.
 func _peindre() -> void:
-	_tuiles.clear()
+	_sol.clear()
+	_decor.clear()
+
 	for y in _carte.hauteur():
 		for x in _carte.largeur():
 			var case := Vector2i(x, y)
-			_tuiles.set_cell(case, 0, Vector2i(_carte.index_de_tuile(case), 0))
+			_sol.set_cell(case, 0, Tuilerie.sol(case))
+
+			var dessus := Tuilerie.decor(_carte, case)
+			if dessus.z >= 0:
+				_decor.set_cell(case, dessus.z, Vector2i(dessus.x, dessus.y))
 
 
 ## Borne la caméra aux bords de la zone, pour qu'aucun hors-carte n'apparaisse.
