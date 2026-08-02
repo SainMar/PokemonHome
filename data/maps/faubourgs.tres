@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="MapData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/warp_data.gd" id="1_warp"]
+[ext_resource type="Script" path="res://scripts/resources/map_data.gd" id="2_map"]
+
+[sub_resource type="Resource" id="Warp_ferme"]
+script = ExtResource("1_warp")
+depuis = Vector2i(21, 13)
+vers = &"ferme"
+arrivee = Vector2i(2, 1)
+flag_requis = &""
+message_refus = ""
+
+[resource]
+script = ExtResource("2_map")
+nom = "FAUBOURGS ETEINTS"
+grille = PackedStringArray("########################", "#....::::...BB....::::.#", "#.::::::::..BB...:::::.#", "#.::::...::......::::..#", "#....H......TT.....::..#", "#..BB.......TT.......:.#", "#..BB..::::......BBBB..#", "#......::::..::..BBBB..#", "#.::...::::..::........#", "#.::.........::...::::.#", "#....BBBB.........::::.#", "#..:.BBBB...TT....::...#", "#..:........TT.........#", "#..::::....:::.......W.#", "#..::::....:::.........#", "########################")
+depart = Vector2i(2, 1)
+warps = Array[ExtResource("1_warp")]([SubResource("Warp_ferme")])
+rencontres = {
+":": {
+"especes": [&"piline", &"piline", &"tesselle", &"sangline", &"glosse", &"echo9"],
+"niveau_max": 6,
+"niveau_min": 3
+}
+}
+entites = [{
+"case": Vector2i(6, 4),
+"id": &"cassiane"
+}, {
+"case": Vector2i(12, 8),
+"id": &"ferrant"
+}, {
+"case": Vector2i(19, 2),
+"id": &"cache1"
+}]

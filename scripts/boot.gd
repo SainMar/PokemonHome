@@ -7,10 +7,10 @@ extends ColorRect
 ## qui apparaît d'un coup en cours de montage.
 ##
 ## `SCENE_SUIVANTE` est le seul point à changer quand l'écran-titre arrivera.
-## Tant que la validation matérielle de PR-00 n'est pas faite, elle pointe sur la
-## scène de gate pour qu'Arthur puisse encore la lancer sur l'iPhone.
+## Pour refaire un build de validation de la gate PR-00 sur iPhone, la pointer
+## temporairement sur `res://scenes/gate.tscn`.
 
-const SCENE_SUIVANTE := "res://scenes/gate.tscn"
+const SCENE_SUIVANTE := "res://scenes/overworld/world.tscn"
 
 
 func _ready() -> void:

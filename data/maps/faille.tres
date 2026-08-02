@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="MapData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/warp_data.gd" id="1_warp"]
+[ext_resource type="Script" path="res://scripts/resources/map_data.gd" id="2_map"]
+
+[sub_resource type="Resource" id="Warp_ferme"]
+script = ExtResource("1_warp")
+depuis = Vector2i(1, 1)
+vers = &"ferme"
+arrivee = Vector2i(21, 14)
+flag_requis = &""
+message_refus = ""
+
+[resource]
+script = ExtResource("2_map")
+nom = "LA FAILLE"
+grille = PackedStringArray("########################", "#W....vvv.....vvvv.....#", "#...vvvvvv...vvvvvvv...#", "#..vvvvvvv....vvvvv....#", "#..vvv...H......vvv....#", "#......................#", "#..vvvvv....BBBB...vvv.#", "#..vvvvv....BBBB...vvv.#", "#...........BBBB.......#", "#..vvvv.........vvvvv..#", "#..vvvv.........vvvvv..#", "#......vvvvvvv.........#", "#......vvvvvvv.........#", "#......vvvvvvv.........#", "#...........vv.........#", "#..........vvvv........#")
+depart = Vector2i(2, 1)
+warps = Array[ExtResource("1_warp")]([SubResource("Warp_ferme")])
+rencontres = {
+"v": {
+"especes": [&"nulle", &"nulle", &"zeroun", &"ombrage", &"rature", &"pouls", &"sursaut", &"palimpse"],
+"niveau_max": 16,
+"niveau_min": 12
+}
+}
+entites = [{
+"case": Vector2i(12, 8),
+"id": &"vekt_boss"
+}, {
+"case": Vector2i(20, 3),
+"id": &"cache3"
+}]

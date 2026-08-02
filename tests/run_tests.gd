@@ -24,6 +24,8 @@ func _ready() -> void:
 	_suite_damage()
 	_suite_instance()
 	_suite_especes()
+	_suite_cartes()
+	await _suite_grid_mover()
 
 	print("\n%d test(s), %d échec(s)" % [_total, _echecs])
 	get_tree().quit(1 if _echecs > 0 else 0)
@@ -370,6 +372,145 @@ func _suite_especes() -> void:
 	_verifier(relue.ancrage == original.ancrage, "l'ancrage survit")
 	_verifier(relue.stat(Stats.Type.ATK_SPE) == original.stat(Stats.Type.ATK_SPE),
 		"la créature relue calcule les mêmes statistiques")
+
+
+func _suite_cartes() -> void:
+	print("\n-- Cartes --")
+	var identifiants := Database.identifiants(&"cartes")
+	_verifier(identifiants.size() == 3, "les 3 zones du chapitre I sont indexées (obtenu %d)" % identifiants.size())
+
+	var toutes_conformes := true
+	var passages := 0
+
+	for identifiant: StringName in identifiants:
+		var carte := Database.carte(identifiant) as MapData
+		if carte == null:
+			toutes_conformes = false
+			continue
+
+		# 24x16 : le format de GAME_DESIGN.md. Une rangée trop courte décalerait
+		# silencieusement tout ce qui suit.
+		if carte.largeur() != 24 or carte.hauteur() != 16:
+			printerr("  %s fait %dx%d, attendu 24x16" % [identifiant, carte.largeur(), carte.hauteur()])
+			toutes_conformes = false
+
+		for y in carte.hauteur():
+			if carte.grille[y].length() != carte.largeur():
+				printerr("  %s : rangée %d de longueur inégale" % [identifiant, y])
+				toutes_conformes = false
+			for x in carte.largeur():
+				if not MapData.SYMBOLES.has(carte.symbole(Vector2i(x, y))) and carte.symbole(Vector2i(x, y)) != "#":
+					printerr("  %s : symbole inconnu en %d,%d" % [identifiant, x, y])
+					toutes_conformes = false
+
+		if carte.est_solide(carte.depart):
+			printerr("  %s : le point de départ est dans un mur" % identifiant)
+			toutes_conformes = false
+
+		for passage in carte.warps:
+			passages += 1
+			var destination := Database.carte(passage.vers) as MapData
+			if destination == null:
+				printerr("  %s : passage vers %s, introuvable" % [identifiant, passage.vers])
+				toutes_conformes = false
+				continue
+			# Une arrivée solide coincerait le joueur ; une arrivée sur un passage
+			# le renverrait aussitôt d'où il vient.
+			if destination.est_solide(passage.arrivee):
+				printerr("  %s -> %s : arrivée dans un mur" % [identifiant, passage.vers])
+				toutes_conformes = false
+			if destination.warp_sur(passage.arrivee) != null:
+				printerr("  %s -> %s : arrivée sur un autre passage" % [identifiant, passage.vers])
+				toutes_conformes = false
+			if carte.symbole(passage.depuis) != MapData.SYMBOLE_PASSAGE:
+				printerr("  %s : le passage en %s n'est pas sur une tuile W" % [identifiant, passage.depuis])
+				toutes_conformes = false
+
+		for symbole: String in carte.rencontres:
+			var table: Dictionary = carte.rencontres[symbole]
+			if int(table["niveau_min"]) > int(table["niveau_max"]):
+				printerr("  %s : niveaux de rencontre inversés" % identifiant)
+				toutes_conformes = false
+			for espece: StringName in table["especes"]:
+				if Database.espece(espece) == null:
+					toutes_conformes = false
+
+		# Une entité peut se tenir sur une tuile solide — VEKT attend sur la
+		# structure au centre de la Faille, comme dans le prototype. Ce qui
+		# compte, c'est qu'on puisse lui parler : au moins une case voisine
+		# franchissable, sans quoi le personnage est décoratif.
+		for entite: Dictionary in carte.entites:
+			var abordable := false
+			for cote in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+				if not carte.est_solide(entite["case"] + cote):
+					abordable = true
+					break
+			if not abordable:
+				printerr("  %s : %s est inabordable" % [identifiant, entite["id"]])
+				toutes_conformes = false
+
+	_verifier(toutes_conformes, "les 3 cartes sont cohérentes : format, passages, rencontres, entités")
+	_verifier(passages == 4, "les 4 passages du chapitre I sont présents (obtenu %d)" % passages)
+
+	var ferme := Database.carte(&"ferme") as MapData
+	var vers_faille := ferme.warp_sur(Vector2i(22, 14))
+	_verifier(vers_faille != null and vers_faille.est_conditionne(), "la Faille est fermée par un flag")
+	_verifier(vers_faille != null and vers_faille.flag_requis == &"acces_faille", "et c'est bien acces_faille")
+	_verifier(vers_faille != null and not vers_faille.message_refus.is_empty(),
+		"un passage conditionné a toujours un message de refus")
+
+	# Aller-retour : chaque passage libre a son symétrique.
+	var faubourgs := Database.carte(&"faubourgs") as MapData
+	var aller := faubourgs.warp_sur(Vector2i(21, 13))
+	var retour := ferme.warp_sur(Vector2i(1, 1))
+	_verifier(aller != null and retour != null and retour.vers == &"faubourgs",
+		"Faubourgs et Ferme sont reliées dans les deux sens")
+
+
+func _suite_grid_mover() -> void:
+	print("\n-- GridMover --")
+	var carte := Database.carte(&"faubourgs") as MapData
+	var mobile := GridMover.new()
+	mobile.carte = carte
+	add_child(mobile)
+
+	mobile.poser_sur(Vector2i(2, 1))
+	_verifier(mobile.case == Vector2i(2, 1), "on pose le mobile sans animation")
+	_verifier(mobile.position == Vector2(32, 16), "sa position en pixels suit la case")
+
+	# (2,1) est du sol ; (2,0) est le bord de la carte.
+	mobile.demander(Vector2i.UP)
+	_verifier(mobile.case == Vector2i(2, 1), "le bord de la carte bloque net")
+	_verifier(not mobile.est_en_mouvement(), "un blocage ne déclenche aucun mouvement")
+
+	mobile.demander(Vector2i.RIGHT)
+	_verifier(mobile.case == Vector2i(3, 1), "la case change dès le départ du mouvement")
+	_verifier(mobile.est_en_mouvement(), "et l'animation est en cours")
+
+	# Marteler pendant un mouvement ne doit mettre qu'une seule intention en file.
+	mobile.demander(Vector2i.RIGHT)
+	mobile.demander(Vector2i.RIGHT)
+	mobile.demander(Vector2i.DOWN)
+	await mobile.case_atteinte
+	_verifier(mobile.case == Vector2i(3, 1), "le mouvement en cours va à son terme")
+	await mobile.case_atteinte
+	_verifier(mobile.case == Vector2i(3, 2), "une seule intention est mise en file, la dernière")
+
+	_verifier(mobile.position == Vector2(48, 32), "la position rejoint exactement la case, sans reste")
+
+	# (12,4) porte un pylône T, solide.
+	mobile.poser_sur(Vector2i(12, 5))
+	mobile.demander(Vector2i.UP)
+	_verifier(mobile.case == Vector2i(12, 5), "un pylône bloque")
+	_verifier(mobile.direction == Vector2i.UP, "mais le mobile s'oriente quand même vers l'obstacle")
+
+	# Occupation : ce que la carte ne connaît pas, les autres personnages.
+	mobile.poser_sur(Vector2i(2, 1))
+	mobile.occupation = func(case: Vector2i) -> bool: return case == Vector2i(3, 1)
+	mobile.demander(Vector2i.RIGHT)
+	_verifier(mobile.case == Vector2i(2, 1), "une case occupée par un tiers bloque aussi")
+
+	mobile.queue_free()
 
 
 func _verifier(condition: bool, libelle: String) -> void:
