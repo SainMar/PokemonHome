@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="SpeciesData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/evolution_data.gd" id="1_66nnn"]
+[ext_resource type="Script" path="res://scripts/resources/species_data.gd" id="2_6xr3h"]
+
+[sub_resource type="Resource" id="Resource_pr2q1"]
+script = ExtResource("1_66nnn")
+vers = &"abysse"
+niveau = 20
+
+[resource]
+script = ExtResource("2_6xr3h")
+nom = &"NULLE"
+substrat_primaire = 4
+stats_base = PackedInt32Array(40, 40, 32, 57, 46, 64)
+taux_capture = 120
+xp_base = 84
+courbe = 3
+evs_rapportes = PackedInt32Array(0, 0, 0, 0, 0, 1)
+evolutions = Array[ExtResource("1_66nnn")]([SubResource("Resource_pr2q1")])
+apprentissage = [[1, &"impulsion"], [1, &"derive"], [12, &"affutage"], [17, &"decharge"], [23, &"effacement"]]
+forme = &"wisp"
+carnet = "Aucune fonction identifiable. Aucun journal d'exécution. Elle est là."

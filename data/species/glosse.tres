@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="SpeciesData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/evolution_data.gd" id="1_ls17j"]
+[ext_resource type="Script" path="res://scripts/resources/species_data.gd" id="2_18llx"]
+
+[sub_resource type="Resource" id="Resource_c5huw"]
+script = ExtResource("1_ls17j")
+vers = &"corpulex"
+niveau = 18
+
+[resource]
+script = ExtResource("2_18llx")
+nom = &"GLOSSE"
+substrat_primaire = 2
+stats_base = PackedInt32Array(50, 48, 60, 34, 42, 40)
+taux_capture = 185
+xp_base = 64
+courbe = 2
+evs_rapportes = PackedInt32Array(0, 0, 1, 0, 0, 0)
+evolutions = Array[ExtResource("1_ls17j")]([SubResource("Resource_c5huw")])
+apprentissage = [[1, &"impulsion"], [1, &"extrait"], [11, &"blindage"], [15, &"decharge"], [21, &"ingestion"]]
+forme = &"wide"
+carnet = "Commente ce qu'elle voit dans une langue dont il ne reste aucun locuteur."

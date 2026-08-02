@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SpeciesData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/evolution_data.gd" id="1_ssph5"]
+[ext_resource type="Script" path="res://scripts/resources/species_data.gd" id="2_4y4i2"]
+
+[resource]
+script = ExtResource("2_4y4i2")
+nom = &"BOUCLEUR"
+substrat_primaire = 1
+stats_base = PackedInt32Array(58, 42, 48, 60, 69, 42)
+taux_capture = 155
+xp_base = 76
+evs_rapportes = PackedInt32Array(0, 0, 0, 0, 1, 0)
+apprentissage = [[1, &"iteration"], [1, &"blindage"], [14, &"decharge"], [22, &"bruteforce"]]
+carnet = "Coincé dans un raisonnement circulaire depuis onze mois. Il a l'air serein."

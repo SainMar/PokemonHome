@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SpeciesData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/evolution_data.gd" id="1_f0iaj"]
+[ext_resource type="Script" path="res://scripts/resources/species_data.gd" id="2_mjq5k"]
+
+[resource]
+script = ExtResource("2_mjq5k")
+nom = &"OMBRAGE"
+substrat_primaire = 4
+stats_base = PackedInt32Array(56, 51, 38, 74, 55, 60)
+taux_capture = 135
+xp_base = 82
+evs_rapportes = PackedInt32Array(0, 0, 0, 1, 0, 0)
+apprentissage = [[1, &"derive"], [1, &"affutage"], [16, &"decharge"], [22, &"effacement"]]
+forme = &"wisp"
+carnet = "Occupe l'espace qu'une instance effacée laissait vide. N'a rien demandé."

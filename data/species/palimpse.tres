@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SpeciesData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/evolution_data.gd" id="1_3g57e"]
+[ext_resource type="Script" path="res://scripts/resources/species_data.gd" id="2_ur8ev"]
+
+[resource]
+script = ExtResource("2_ur8ev")
+nom = &"PALIMPSE"
+substrat_primaire = 2
+stats_base = PackedInt32Array(62, 57, 76, 40, 53, 38)
+xp_base = 80
+evs_rapportes = PackedInt32Array(0, 0, 1, 0, 0, 0)
+apprentissage = [[1, &"extrait"], [1, &"blindage"], [16, &"decharge"], [23, &"ingestion"]]
+forme = &"tall"
+carnet = "Chaque couche efface la précédente. Elle ne se souvient que de la dernière."

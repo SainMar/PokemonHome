@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SpeciesData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/evolution_data.gd" id="1_g20tf"]
+[ext_resource type="Script" path="res://scripts/resources/species_data.gd" id="2_sp5ix"]
+
+[resource]
+script = ExtResource("2_sp5ix")
+nom = &"ZERO-UN"
+substrat_primaire = 4
+stats_base = PackedInt32Array(52, 48, 35, 69, 51, 70)
+taux_capture = 130
+xp_base = 80
+evs_rapportes = PackedInt32Array(0, 0, 0, 0, 0, 1)
+apprentissage = [[1, &"derive"], [1, &"impulsion"], [15, &"decharge"], [21, &"effacement"]]
+forme = &"blocky"
+carnet = "Oscille entre deux états sans jamais s'arrêter sur l'un. On la croit indécise. Non."

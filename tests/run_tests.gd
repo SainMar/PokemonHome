@@ -23,6 +23,7 @@ func _ready() -> void:
 	_suite_type_chart()
 	_suite_damage()
 	_suite_instance()
+	_suite_especes()
 
 	print("\n%d test(s), %d échec(s)" % [_total, _echecs])
 	get_tree().quit(1 if _echecs > 0 else 0)
@@ -291,6 +292,84 @@ func _suite_instance() -> void:
 		"à niveau égal, les IV parfaits l'emportent (%d contre %d)" % [
 			solide.stat(Stats.Type.ATK), fragile.stat(Stats.Type.ATK),
 		])
+
+
+func _suite_especes() -> void:
+	print("\n-- Espèces --")
+	var identifiants := Database.identifiants(&"especes")
+	_verifier(identifiants.size() == 18, "les 18 espèces sont indexées (obtenu %d)" % identifiants.size())
+
+	# Les trois starters de GAME_DESIGN.md, chacun sur un substrat différent.
+	var starters := {&"piline": Substrat.Type.SIGNAL, &"tesselle": Substrat.Type.CALCUL, &"sangline": Substrat.Type.CHAIR}
+	for identifiant: StringName in starters:
+		var starter := Database.espece(identifiant)
+		_verifier(starter != null and starter.substrat_primaire == starters[identifiant],
+			"le starter %s est bien de son substrat" % identifiant)
+
+	var substrats_speciaux := [Substrat.Type.SIGNAL, Substrat.Type.CALCUL, Substrat.Type.VIDE]
+	var toutes_conformes := true
+	var lignees := 0
+
+	for identifiant: StringName in identifiants:
+		var espece := Database.espece(identifiant)
+		if espece == null:
+			toutes_conformes = false
+			continue
+
+		if espece.stats_base.size() != Stats.NOMBRE:
+			printerr("  %s n'a pas six statistiques" % identifiant)
+			toutes_conformes = false
+
+		# La règle de répartition validée : le substrat décide de quel côté penche
+		# l'espèce, et l'écart doit être visible dans les deux sens.
+		var penche_special := substrats_speciaux.has(espece.substrat_primaire)
+		var atk := espece.stat_base(Stats.Type.ATK)
+		var atk_spe := espece.stat_base(Stats.Type.ATK_SPE)
+		var def := espece.stat_base(Stats.Type.DEF)
+		var def_spe := espece.stat_base(Stats.Type.DEF_SPE)
+		if penche_special != (atk_spe > atk) or penche_special != (def_spe > def):
+			printerr("  %s ne penche pas du côté de son substrat" % identifiant)
+			toutes_conformes = false
+
+		# Chaque capacité citée par la table d'apprentissage doit exister.
+		for entree: Array in espece.apprentissage:
+			if Database.capacite(StringName(entree[1])) == null:
+				toutes_conformes = false
+
+		# Une lignée partage sa courbe d'XP de bout en bout : sinon l'expérience
+		# accumulée avant l'évolution désignerait un autre niveau après.
+		for evolution in espece.evolutions:
+			lignees += 1
+			var arrivee := Database.espece(evolution.vers)
+			if arrivee == null:
+				printerr("  %s évolue vers %s, introuvable" % [identifiant, evolution.vers])
+				toutes_conformes = false
+			elif arrivee.courbe != espece.courbe:
+				printerr("  %s et %s ne partagent pas leur courbe d'XP" % [identifiant, evolution.vers])
+				toutes_conformes = false
+
+	_verifier(toutes_conformes, "les 18 espèces sont cohérentes : 6 stats, penchant, références, courbes")
+	_verifier(lignees == 5, "les 5 lignées d'évolution de GAME_DESIGN.md sont présentes (obtenu %d)" % lignees)
+
+	# Aller-retour complet de sérialisation, sur une vraie espèce cette fois.
+	var hasard := RandomNumberGenerator.new()
+	hasard.seed = 1799
+	var original := Instance.creer(Database.espece(&"abysse"), 40, hasard)
+	original.surnom = &"TEMOIN"
+	original.subir(17)
+	original.ajuster_ancrage(-30)
+
+	var relue := Instance.depuis_dictionnaire(original.vers_dictionnaire())
+	_verifier(relue != null, "une instance se relit depuis sa projection")
+	if relue == null:
+		return
+	_verifier(relue.nom_affiche() == "TEMOIN", "le surnom survit")
+	_verifier(relue.niveau == original.niveau and relue.xp == original.xp, "niveau et XP survivent")
+	_verifier(relue.ivs == original.ivs and relue.nature.nom == original.nature.nom, "IV et nature survivent")
+	_verifier(relue.pv_courants == original.pv_courants, "les PV courants survivent")
+	_verifier(relue.ancrage == original.ancrage, "l'ancrage survit")
+	_verifier(relue.stat(Stats.Type.ATK_SPE) == original.stat(Stats.Type.ATK_SPE),
+		"la créature relue calcule les mêmes statistiques")
 
 
 func _verifier(condition: bool, libelle: String) -> void:
