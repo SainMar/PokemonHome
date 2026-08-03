@@ -22,7 +22,20 @@ const SOURCE_SEUIL := 1
 ## Hautes herbes, dérivées de l'herbe du pack faute d'équivalent. Posées en
 ## carrés et non autotuilées : dans un jeu de ce genre, un carré d'herbes hautes
 ## est un carré, et son bord franc est précisément ce qui prévient le joueur.
-const HAUTES_HERBES := [Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0)]
+##
+## **Les trois terrains de rencontre partagent cette forme**, et ne diffèrent que
+## par la teinte. C'est délibéré : le joueur doit apprendre une seule règle —
+## herbe haute, créatures sauvages — et non trois signaux qu'il confondra. La
+## couleur ne dit que le lieu.
+##
+## Trois variantes par zone, dans l'ordre où `tools/make_hautes_herbes.py` les
+## peint : les deux listes doivent rester alignées.
+const RENCONTRES := {
+	":": 0,   # Faubourgs — vert éteint
+	"c": 3,   # Ferme — violacé, teinté Calcul
+	"v": 6,   # Faille — cendré, teinté Vide
+}
+const VARIANTES_HERBES := 3
 
 ## Neuf variantes d'herbe. Le sol n'est jamais uniforme : sans variantes, la
 ## répétition d'une seule tuile se voit à dix mètres.
@@ -38,8 +51,8 @@ const HERBE := [
 const BLOCS := {
 	"A": {"bloc": Vector2i(0, 7), "plein": Vector2i(4, 8)},     # arbres
 	"p": {"bloc": Vector2i(4, 0), "plein": Vector2i(8, 1)},     # chemin de terre
-	":": {"bloc": Vector2i(11, 4), "plein": Vector2i(12, 5)},   # gravats des Faubourgs
-	"v": {"bloc": Vector2i(1, 10), "plein": Vector2i(2, 11)},   # statique de la Faille
+	"r": {"bloc": Vector2i(11, 4), "plein": Vector2i(12, 5)},   # rochers, décor seul
+	"~": {"bloc": Vector2i(1, 10), "plein": Vector2i(2, 11)},   # eau, décor seul
 }
 
 ## Terrains posés d'une seule tuile, sans voisinage à consulter.
@@ -91,8 +104,9 @@ static func decor(carte: MapData, case: Vector2i) -> Vector3i:
 	if symbole == ".":
 		return Vector3i(-1, -1, -1)
 
-	if symbole == "c":
-		return _pack(HAUTES_HERBES[_graine(case) % HAUTES_HERBES.size()], SOURCE_SEUIL)
+	if RENCONTRES.has(symbole):
+		var colonne: int = RENCONTRES[symbole] + _graine(case) % VARIANTES_HERBES
+		return _pack(Vector2i(colonne, 0), SOURCE_SEUIL)
 
 	if symbole == "B":
 		var toit := _symbole(carte, case + Vector2i.UP) != "B"

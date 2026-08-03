@@ -11,8 +11,12 @@ assombries, touffes dessinées par-dessus. Le résultat reste dans la palette, c
 qu'un tuile prise ailleurs ne garantirait pas. La licence CC0 autorise
 explicitement la modification.
 
+Trois teintes, une par zone, pour que chacune garde son identité sans que le
+joueur ait trois signaux à apprendre : la forme dit « créatures sauvages ici », la
+couleur dit seulement où l'on est.
+
 Usage : python3 tools/make_hautes_herbes.py
-Sortie : assets/tiles/hautes_herbes.png (48x16, 3 variantes)
+Sortie : assets/tiles/hautes_herbes.png (144x16, 3 teintes x 3 variantes)
 """
 
 import pathlib
@@ -23,6 +27,15 @@ import zlib
 TUILE = 16
 VARIANTES = 3
 GRAINE = 20260802
+
+# Une teinte par zone, dans l'ordre où `tuilerie.gd` les attend. La couleur tire
+# vers le substrat dominant du lieu — Signal aux Faubourgs, Calcul à la Ferme,
+# Vide à la Faille — sans jamais cesser de ressembler à de la végétation.
+TEINTES = [
+    ("faubourgs", (0.42, 0.58, 0.36), 0.00),
+    ("ferme", (0.53, 0.41, 0.78), 0.34),
+    ("faille", (0.66, 0.69, 0.75), 0.42),
+]
 
 # Tuile d'herbe de référence dans l'atlas du pack, en cases.
 SOURCE = (0, 0)
@@ -35,6 +48,19 @@ SORTIE = RACINE / "assets/tiles/hautes_herbes.png"
 ASSOMBRISSEMENT = 0.42
 TOUFFE_CLAIRE = (0.62, 0.78, 0.42)
 TOUFFE_FONCEE = (0.22, 0.38, 0.20)
+
+
+def melanger(couleur, vers, part):
+    """Rapproche une couleur d'une autre, part par part."""
+    r, v, b = couleur[0], couleur[1], couleur[2]
+    cible = (vers[0] * 255, vers[1] * 255, vers[2] * 255)
+    a = couleur[3] if len(couleur) > 3 else 255
+    return (
+        int(r + (cible[0] - r) * part),
+        int(v + (cible[1] - v) * part),
+        int(b + (cible[2] - b) * part),
+        a,
+    )
 
 
 def lire_png(chemin):
@@ -106,28 +132,31 @@ def main():
     hasard = random.Random(GRAINE)
 
     tuiles = []
-    for _ in range(VARIANTES):
-        toile = [[assombrir(pixel(lignes, canaux, SOURCE[0] * TUILE + x, SOURCE[1] * TUILE + y),
-                            ASSOMBRISSEMENT)
+    for _nom, vers, part in TEINTES:
+      for _ in range(VARIANTES):
+        toile = [[melanger(assombrir(pixel(lignes, canaux, SOURCE[0] * TUILE + x, SOURCE[1] * TUILE + y),
+                                     ASSOMBRISSEMENT), vers, part)
                   for x in range(TUILE)] for y in range(TUILE)]
 
         # Touffes : un trait montant de trois pixels, coiffé d'une pointe claire.
         # C'est la silhouette qui dit « hautes herbes » d'un seul coup d'œil.
-        for _ in range(11):
+        for _ in range(14):
             bx = hasard.randrange(1, TUILE - 2)
             by = hasard.randrange(3, TUILE - 3)
-            hauteur_touffe = min(hasard.randrange(3, 6), TUILE - 1 - by)
+            hauteur_touffe = min(hasard.randrange(4, 7), TUILE - 1 - by)
+            sombre = melanger(teinte(TOUFFE_FONCEE), vers, part)
+            claire = melanger(teinte(TOUFFE_CLAIRE), vers, part)
             for j in range(hauteur_touffe):
-                toile[by + j][bx] = teinte(TOUFFE_FONCEE)
-            toile[by][bx] = teinte(TOUFFE_CLAIRE)
+                toile[by + j][bx] = sombre
+            toile[by][bx] = claire
             if bx + 1 < TUILE:
-                toile[by + 1][bx + 1] = teinte(TOUFFE_FONCEE)
+                toile[by + 1][bx + 1] = sombre
             if bx - 1 >= 0:
-                toile[by + 1][bx - 1] = teinte(TOUFFE_FONCEE)
+                toile[by + 1][bx - 1] = sombre
 
         tuiles.append(toile)
 
-    largeur = TUILE * VARIANTES
+    largeur = TUILE * len(tuiles)
     flux = bytearray()
     for y in range(TUILE):
         flux.append(0)
@@ -140,7 +169,7 @@ def main():
         b"\x89PNG\r\n\x1a\n" + morceau(b"IHDR", entete)
         + morceau(b"IDAT", zlib.compress(bytes(flux), 9)) + morceau(b"IEND", b"")
     )
-    print(f"écrit : {SORTIE.name} ({VARIANTES} variantes)")
+    print(f"écrit : {SORTIE.name} ({len(TEINTES)} teintes x {VARIANTES} variantes)")
 
 
 if __name__ == "__main__":

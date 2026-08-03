@@ -14,7 +14,7 @@ message_refus = ""
 [resource]
 script = ExtResource("2_map")
 nom = "FAUBOURGS ETEINTS"
-grille = PackedStringArray("AAAAAAAAAAAAAAAAAAAAAAAA", "A..::::...AAA....::::..A", "A.::::::..AAA...::::::.A", "A.::::..pppppp...:::::.A", "A....H..p..AA....::::..A", "A..BBB..p..AA........:.A", "A..BBB.pppppp....BBBBB.A", "A......p.....::..BBBBB.A", "A......ppppp.::........A", "A.::.......p.::........A", "A.::.......p......::::.A", "A.BBB......p......::::.A", "A.BBB......pAA.....::..A", "A.........pppppppppppW.A", "A..::::....:::.........A", "AAAAAAAAAAAAAAAAAAAAAAAA")
+grille = PackedStringArray("AAAAAAAAAAAAAAAAAAAAAAAA", "A..::::...AAA....::::..A", "A.::::::..AAA...::::::.A", "A.::::..pppppp...:::::.A", "A....H..p..rr....::::..A", "A..BBB..p..rr........:.A", "A..BBB.pppppp....BBBBB.A", "A......p...r.::..BBBBB.A", "A......ppppp.::........A", "A.::.......p.::.....rr.A", "A.::.......p......::::.A", "A.BBB......p......::::.A", "A.BBB......prr.....::..A", "A.........pppppppppppW.A", "A..::::....:::.........A", "AAAAAAAAAAAAAAAAAAAAAAAA")
 depart = Vector2i(2, 1)
 warps = Array[ExtResource("1_warp")]([SubResource("Warp_ferme")])
 rencontres = {
