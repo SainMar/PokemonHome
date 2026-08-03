@@ -20,19 +20,35 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="Sprite" type="TextureRect" parent="Adverse"]
-offset_left = 128.0
-offset_top = 40.0
-offset_right = 224.0
-offset_bottom = 136.0
+offset_left = 132.0
+offset_top = 16.0
+offset_right = 228.0
+offset_bottom = 112.0
 mouse_filter = 2
 texture_filter = 1
 stretch_mode = 5
 
 [node name="Nom" type="Label" parent="Adverse"]
 offset_left = 8.0
-offset_top = 48.0
+offset_top = 40.0
 offset_right = 124.0
-offset_bottom = 68.0
+offset_bottom = 58.0
+mouse_filter = 2
+vertical_alignment = 1
+
+[node name="Barre" type="ProgressBar" parent="Adverse"]
+offset_left = 8.0
+offset_top = 60.0
+offset_right = 124.0
+offset_bottom = 70.0
+mouse_filter = 2
+show_percentage = false
+
+[node name="Points" type="Label" parent="Adverse"]
+offset_left = 8.0
+offset_top = 72.0
+offset_right = 124.0
+offset_bottom = 88.0
 mouse_filter = 2
 vertical_alignment = 1
 
@@ -45,31 +61,130 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="Sprite" type="TextureRect" parent="Allie"]
-offset_left = 16.0
-offset_top = 150.0
-offset_right = 112.0
-offset_bottom = 246.0
+offset_left = 12.0
+offset_top = 106.0
+offset_right = 108.0
+offset_bottom = 202.0
 mouse_filter = 2
 texture_filter = 1
 stretch_mode = 5
 
 [node name="Nom" type="Label" parent="Allie"]
 offset_left = 116.0
-offset_top = 200.0
+offset_top = 136.0
 offset_right = 232.0
-offset_bottom = 220.0
+offset_bottom = 154.0
 mouse_filter = 2
 vertical_alignment = 1
 
-[node name="Fuir" type="Button" parent="."]
+[node name="Barre" type="ProgressBar" parent="Allie"]
+offset_left = 116.0
+offset_top = 156.0
+offset_right = 232.0
+offset_bottom = 166.0
+mouse_filter = 2
+show_percentage = false
+
+[node name="Points" type="Label" parent="Allie"]
+offset_left = 116.0
+offset_top = 168.0
+offset_right = 232.0
+offset_bottom = 184.0
+mouse_filter = 2
+vertical_alignment = 1
+
+[node name="Boite" type="ColorRect" parent="."]
 anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 60.0
-offset_top = -56.0
-offset_right = -60.0
-offset_bottom = -20.0
+offset_top = -110.0
 grow_horizontal = 2
 grow_vertical = 0
+color = Color(0.075, 0.09, 0.114, 1)
+
+[node name="Avancer" type="Button" parent="Boite"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+flat = true
+
+[node name="Message" type="Label" parent="Boite"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = 8.0
+offset_right = -8.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+autowrap_mode = 2
+
+[node name="MenuPrincipal" type="VBoxContainer" parent="Boite"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = 6.0
+offset_right = -8.0
+offset_bottom = -6.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Attaquer" type="Button" parent="Boite/MenuPrincipal"]
+layout_mode = 2
+size_flags_vertical = 3
+text = "ATTAQUER"
+
+[node name="Changer" type="Button" parent="Boite/MenuPrincipal"]
+layout_mode = 2
+size_flags_vertical = 3
+text = "CHANGER"
+
+[node name="Fuir" type="Button" parent="Boite/MenuPrincipal"]
+layout_mode = 2
+size_flags_vertical = 3
 text = "FUIR"
+
+[node name="MenuCapacites" type="VBoxContainer" parent="Boite"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = 6.0
+offset_right = -8.0
+offset_bottom = -6.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Capacites" type="GridContainer" parent="Boite/MenuCapacites"]
+layout_mode = 2
+size_flags_vertical = 3
+columns = 2
+
+[node name="Retour" type="Button" parent="Boite/MenuCapacites"]
+layout_mode = 2
+text = "RETOUR"
+
+[node name="MenuChangement" type="VBoxContainer" parent="Boite"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = 6.0
+offset_right = -8.0
+offset_bottom = -6.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Equipe" type="VBoxContainer" parent="Boite/MenuChangement"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Retour" type="Button" parent="Boite/MenuChangement"]
+layout_mode = 2
+text = "RETOUR"

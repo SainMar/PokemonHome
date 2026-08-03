@@ -31,6 +31,7 @@ func _ready() -> void:
 	_suite_tuilerie()
 	_suite_rencontres()
 	_suite_combat()
+	await _suite_ecran_de_combat()
 
 	print("\n%d test(s), %d échec(s)" % [_total, _echecs])
 	get_tree().quit(1 if _echecs > 0 else 0)
@@ -1054,6 +1055,78 @@ func _suite_combat() -> void:
 	_verifier(not bloque, "dix combats enchaînés atteignent tous une fin")
 	_verifier(issues.has(BattleEngine.Resultat.VICTOIRE) or issues.has(BattleEngine.Resultat.DEFAITE),
 		"et se soldent par une victoire ou une défaite")
+
+
+## L'écran de combat monté pour de vrai, avec le vrai moteur derrière.
+##
+## Ce que cette suite vérifie n'est pas une règle de jeu — c'est le câblage : que
+## l'écran se monte à partir de `GameState` seul, que la file d'événements se
+## déroule appui par appui, et que les barres de vie **retardent** sur l'état réel
+## des instances. C'est ce décalage qui rend un tour lisible, et il ne se voit
+## dans aucun test du moteur.
+##
+## Le combat est volontairement laissé inachevé : sa fin change de scène, ce que
+## le banc de tests ne doit pas subir.
+func _suite_ecran_de_combat() -> void:
+	print("\n-- Écran de combat --")
+
+	# Deux créatures de niveau 30 : aucune ne peut tomber en un seul tour, donc
+	# le combat ne se referme pas au milieu de la suite.
+	GameState.nouvelle_partie()
+	var hasard := RandomNumberGenerator.new()
+	hasard.seed = 606
+	GameState.equipe = [Instance.creer(Database.espece(&"piline"), 30, hasard)]
+	GameState.rencontre = Instance.creer(Database.espece(&"nulle"), 30, hasard)
+
+	var ecran: Control = load("res://scenes/battle/battle.tscn").instantiate()
+	add_child(ecran)
+	await get_tree().process_frame
+
+	var boite := ecran.get_node("Boite")
+	var message: Label = boite.get_node("Message")
+	var avancer: Button = boite.get_node("Avancer")
+	var menu_principal: VBoxContainer = boite.get_node("MenuPrincipal")
+	var grille: GridContainer = boite.get_node("MenuCapacites/Capacites")
+	var barre_allie: ProgressBar = ecran.get_node("Allie/Barre")
+
+	_verifier(message.visible and not message.text.is_empty(),
+		"l'écran s'ouvre sur une ligne de récit (« %s »)" % message.text)
+	_verifier(not menu_principal.visible, "et le menu reste fermé tant qu'il y a à lire")
+
+	# Deux lignes d'ouverture : deux appuis, puis la main au joueur.
+	avancer.pressed.emit()
+	avancer.pressed.emit()
+	_verifier(menu_principal.visible, "la file épuisée, le menu principal s'ouvre")
+
+	menu_principal.get_node("Attaquer").pressed.emit()
+	await get_tree().process_frame
+	_verifier(grille.get_child_count() > 0, "le menu d'attaque liste les capacités portées")
+	_verifier(String(grille.get_child(0).text).contains("PP"), "et affiche leurs PP restants")
+
+	var joueur: Instance = GameState.equipe[0]
+	var pv_avant := joueur.pv_courants
+	var barre_avant := barre_allie.value
+
+	grille.get_child(0).pressed.emit()
+	_verifier(message.visible, "jouer une capacité rend la parole au récit")
+
+	# Le cœur du découplage : l'instance a déjà encaissé tout le tour, la barre
+	# ne l'a pas encore montré.
+	if joueur.pv_courants < pv_avant:
+		_verifier(is_equal_approx(barre_allie.value, barre_avant),
+			"la barre de vie ne devance pas le récit")
+
+	var appuis := 0
+	while message.visible and appuis < 24:
+		avancer.pressed.emit()
+		appuis += 1
+	_verifier(appuis < 24, "le tour se déroule en un nombre fini d'appuis (%d)" % appuis)
+	_verifier(int(barre_allie.value) == joueur.pv_courants and int(barre_allie.max_value) == joueur.pv_max(),
+		"une fois le récit lu, la barre rejoint l'état réel")
+
+	ecran.queue_free()
+	await get_tree().process_frame
+	GameState.nouvelle_partie()
 
 
 ## Espèce de laboratoire : elle ne vit qu'en mémoire et ne touche pas à
