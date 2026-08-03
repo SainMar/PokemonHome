@@ -29,6 +29,7 @@ func _ready() -> void:
 	await _suite_tactile()
 	_suite_sprites()
 	_suite_tuilerie()
+	_suite_rencontres()
 
 	print("\n%d test(s), %d échec(s)" % [_total, _echecs])
 	get_tree().quit(1 if _echecs > 0 else 0)
@@ -720,6 +721,102 @@ func _suite_tuilerie() -> void:
 		var dessous := Tuilerie.decor(carte, toit + Vector2i.DOWN)
 		_verifier(carte.symbole(toit + Vector2i.DOWN) == "B", "une maison a bien deux cases de haut")
 		_verifier(Tuilerie.decor(carte, toit) != dessous, "le toit et la façade sont deux tuiles différentes")
+
+
+func _suite_rencontres() -> void:
+	print("\n-- Rencontres --")
+	var carte := Database.carte(&"faubourgs") as MapData
+
+	var sur_gravats := Vector2i(-1, -1)
+	var sur_herbe := Vector2i(-1, -1)
+	for y in carte.hauteur():
+		for x in carte.largeur():
+			var case := Vector2i(x, y)
+			if sur_gravats.x < 0 and carte.symbole(case) == ":":
+				sur_gravats = case
+			if sur_herbe.x < 0 and carte.symbole(case) == ".":
+				sur_herbe = case
+	_verifier(sur_gravats.x >= 0 and sur_herbe.x >= 0, "les Faubourgs ont des gravats et de l'herbe nue")
+
+	# Le pas de grâce d'abord : sans lui, sortir d'un combat et faire un pas
+	# rouvre un combat, et traverser une zone devient une corvée.
+	var zone := EncounterZone.new(4242)
+	var pendant_la_grace := 0
+	for pas in EncounterZone.PAS_DE_GRACE:
+		if zone.tester(carte, sur_gravats) != null:
+			pendant_la_grace += 1
+	_verifier(pendant_la_grace == 0, "aucune rencontre pendant les 3 pas de grâce")
+
+	# Sol nu : jamais de rencontre, quel que soit le nombre de pas.
+	var sur_le_sol := 0
+	for pas in 2000:
+		if zone.tester(carte, sur_herbe) != null:
+			sur_le_sol += 1
+	_verifier(sur_le_sol == 0, "aucune rencontre sur le sol nu, sur 2000 pas")
+
+	# Taux réel sur un grand nombre de pas. Le pas de grâce le fait mécaniquement
+	# tomber sous les 15 % annoncés : c'est voulu, et c'est ce qu'on mesure.
+	var libre := EncounterZone.new(1337)
+	for pas in EncounterZone.PAS_DE_GRACE:
+		libre.tester(carte, sur_gravats)
+
+	var rencontres := 0
+	var pas_donnes := 4000
+	var niveaux_corrects := true
+	var ancrages_corrects := true
+	var especes_correctes := true
+	var attendues: Array = (carte.rencontre_sur(sur_gravats) as Dictionary)["especes"]
+
+	for pas in pas_donnes:
+		var sauvage := libre.tester(carte, sur_gravats)
+		if sauvage == null:
+			continue
+		rencontres += 1
+		if sauvage.niveau < 3 or sauvage.niveau > 6:
+			niveaux_corrects = false
+		if sauvage.ancrage < EncounterZone.ANCRAGE_MIN or sauvage.ancrage > EncounterZone.ANCRAGE_MAX:
+			ancrages_corrects = false
+		if not attendues.has(sauvage.espece.identifiant()):
+			especes_correctes = false
+
+	var taux := float(rencontres) / float(pas_donnes)
+	_verifier(rencontres > 0, "les gravats déclenchent des rencontres (%d sur %d pas)" % [rencontres, pas_donnes])
+	_verifier(taux > 0.05 and taux < EncounterZone.PROBABILITE,
+		"le taux réel est sous les 15 %% annoncés, à cause du pas de grâce (%.1f %%)" % [taux * 100.0])
+	_verifier(niveaux_corrects, "les niveaux des Faubourgs restent entre 3 et 6")
+	_verifier(ancrages_corrects, "l'ancrage d'une sauvage est tiré entre 30 et 70")
+	_verifier(especes_correctes, "les espèces sortent bien de la table de la zone")
+
+	# Une instance très dérivée se laisse plus facilement stabiliser : l'ancrage
+	# de départ ne doit jamais être plein, sinon le pilier thématique tombe.
+	var pleine := 0
+	var relance := EncounterZone.new(99)
+	for pas in EncounterZone.PAS_DE_GRACE:
+		relance.tester(carte, sur_gravats)
+	for pas in 2000:
+		var sauvage := relance.tester(carte, sur_gravats)
+		if sauvage != null and sauvage.ancrage >= Instance.ANCRAGE_MAX:
+			pleine += 1
+	_verifier(pleine == 0, "aucune sauvage n'apparaît pleinement ancrée")
+
+	# Les trois zones ont des plages de niveaux distinctes, de GAME_DESIGN.md.
+	var plages := {&"faubourgs": [3, 6], &"ferme": [7, 11], &"faille": [12, 16]}
+	var plages_correctes := true
+	for identifiant: StringName in plages:
+		var zone_lue := Database.carte(identifiant) as MapData
+		for symbole: String in zone_lue.rencontres:
+			var table: Dictionary = zone_lue.rencontres[symbole]
+			if int(table["niveau_min"]) != plages[identifiant][0] or int(table["niveau_max"]) != plages[identifiant][1]:
+				plages_correctes = false
+	_verifier(plages_correctes, "les trois zones gardent leurs plages 3-6, 7-11 et 12-16")
+
+	# Une partie neuve doit pouvoir combattre : sans équipe, l'écran de combat
+	# n'a rien à montrer du côté du joueur.
+	GameState.nouvelle_partie()
+	_verifier(GameState.equipe.size() == 1, "une partie neuve part avec une instance")
+	var starter: Instance = GameState.equipe[0]
+	_verifier(starter.espece.identifiant() == GameState.STARTER_PROVISOIRE, "et c'est le starter attendu")
+	_verifier(starter.pv_courants == starter.pv_max(), "elle part en pleine forme")
 
 
 func _toucher(cible: Control, ou: Vector2, appuye: bool) -> void:

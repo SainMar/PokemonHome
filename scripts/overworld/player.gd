@@ -24,7 +24,7 @@ const ACTIONS := {
 
 
 func _ready() -> void:
-	_orienter()
+	orienter()
 
 
 func _process(_delta: float) -> void:
@@ -32,7 +32,7 @@ func _process(_delta: float) -> void:
 	if voulue == Vector2i.ZERO:
 		return
 	demander(voulue)
-	_orienter()
+	orienter()
 
 
 ## Une seule direction à la fois, et la dernière pressée l'emporte n'est pas
@@ -45,7 +45,9 @@ func _direction_demandee() -> Vector2i:
 	return Vector2i.ZERO
 
 
-func _orienter() -> void:
+## Publique : la scène d'overworld s'en sert pour restituer l'orientation
+## mémorisée au retour d'un combat.
+func orienter() -> void:
 	var index := ORIENTATIONS.find(direction)
 	if index >= 0:
 		_sprite.frame = index

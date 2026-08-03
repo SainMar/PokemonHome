@@ -8,6 +8,15 @@ extends Node
 ## Zone dans laquelle commence le chapitre I.
 const ZONE_DEPART := &"faubourgs"
 
+## Instance confiée au joueur au lancement, et son niveau.
+##
+## **Provisoire.** `GAME_DESIGN.md` fait de CASSIANE le tutoriel narratif : c'est
+## elle qui doit remettre la première instance, en PR-11. En attendant, une partie
+## sans équipe ne permet même pas de vérifier qu'un combat démarre — donc on en
+## donne une, et on le dit.
+const STARTER_PROVISOIRE := &"piline"
+const NIVEAU_STARTER := 5
+
 ## Les instances possédées. Le type reste large tant que `Instance` n'existe pas
 ## (PR-07) ; c'est aussi pourquoi l'équipe n'entre pas encore dans la sauvegarde.
 var equipe: Array = []
@@ -21,9 +30,19 @@ var sac: Dictionary = {}
 ## Un flag absent vaut « pas encore franchi ».
 var flags: Dictionary = {}
 
-## Où se trouve le joueur, en coordonnées de grille et non en pixels.
+## Où se trouve le joueur, en coordonnées de grille et non en pixels, et dans
+## quel sens il regarde. L'orientation est mémorisée pour qu'un retour de combat
+## repose le personnage exactement comme il était — se retrouver tourné vers le
+## nord après un combat est un des petits défauts qui donnent l'impression que le
+## jeu perd le fil.
 var zone: StringName = ZONE_DEPART
 var position_grille: Vector2i = Vector2i.ZERO
+var orientation: Vector2i = Vector2i.DOWN
+
+## Instance sauvage du combat en cours, `null` hors combat. C'est le seul canal
+## entre l'overworld et l'écran de combat : changer de scène ne transporte rien
+## d'autre.
+var rencontre: Instance = null
 
 ## Temps de jeu cumulé, en secondes.
 var temps_de_jeu: float = 0.0
@@ -45,7 +64,22 @@ func nouvelle_partie() -> void:
 	flags.clear()
 	zone = ZONE_DEPART
 	position_grille = Vector2i.ZERO
+	orientation = Vector2i.DOWN
+	rencontre = null
 	temps_de_jeu = 0.0
+	_donner_le_starter()
+
+
+## Voir `STARTER_PROVISOIRE` : ce don disparaît quand CASSIANE arrive.
+func _donner_le_starter() -> void:
+	var espece := Database.espece(STARTER_PROVISOIRE)
+	if espece == null:
+		return
+	var hasard := RandomNumberGenerator.new()
+	hasard.randomize()
+	var creature := Instance.creer(espece, NIVEAU_STARTER, hasard)
+	if creature != null:
+		equipe.append(creature)
 
 
 func a_flag(nom: StringName) -> bool:
