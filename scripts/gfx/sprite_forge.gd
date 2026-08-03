@@ -79,7 +79,9 @@ static func _matiere(espece: SpeciesData) -> Array:
 		_hachage("%s|%s" % [espece.identifiant(), espece.nom])
 	)
 
-	var moitie := COTE_GRILLE / 2
+	# `COTE_GRILLE` vaut 22 : la division tombe juste, mais l'écrire explicitement
+	# évite un avertissement de division entière que le mode debug remonte.
+	var moitie := int(COTE_GRILLE / 2.0)
 	var demi := _masque(forme, hasard, moitie)
 	demi = _lisser(demi, moitie)
 	var pleine := _refleter(demi, moitie)
@@ -260,7 +262,9 @@ static func _peindre(codes: Array, palette: Dictionary, face: Face) -> Image:
 	var image := Image.create_empty(COTE_SPRITE, COTE_SPRITE, false, Image.FORMAT_RGBA8)
 	image.fill(Color(0, 0, 0, 0))
 
-	var marge := (COTE_SPRITE - COTE_GRILLE * PIXELS_PAR_CASE) / 2
+	# 96 − 22 × 4 = 8, donc une marge de 4 de chaque côté. Division en flottant
+	# pour la même raison que dans `_matiere()`.
+	var marge := int((COTE_SPRITE - COTE_GRILLE * PIXELS_PAR_CASE) / 2.0)
 
 	for y in COTE_GRILLE:
 		for x in COTE_GRILLE:
