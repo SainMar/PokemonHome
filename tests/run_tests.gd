@@ -1070,13 +1070,15 @@ func _suite_combat() -> void:
 func _suite_ecran_de_combat() -> void:
 	print("\n-- Écran de combat --")
 
-	# Deux créatures de niveau 30 : aucune ne peut tomber en un seul tour, donc
-	# le combat ne se referme pas au milieu de la suite.
+	# Deux créatures du même substrat, de même niveau et copieusement dotées en
+	# points de vie : aucun échange ne peut en coucher une en un seul tour. Sans
+	# cette précaution le combat se termine parfois au milieu de la suite, et
+	# changer de scène pendant le banc de tests n'est pas une option.
 	GameState.nouvelle_partie()
 	var hasard := RandomNumberGenerator.new()
 	hasard.seed = 606
-	GameState.equipe = [Instance.creer(Database.espece(&"piline"), 30, hasard)]
-	GameState.rencontre = Instance.creer(Database.espece(&"nulle"), 30, hasard)
+	GameState.equipe = [Instance.creer(Database.espece(&"relaix"), 30, hasard)]
+	GameState.rencontre = Instance.creer(Database.espece(&"echo9"), 30, hasard)
 
 	var ecran: Control = load("res://scenes/battle/battle.tscn").instantiate()
 	add_child(ecran)
@@ -1121,6 +1123,8 @@ func _suite_ecran_de_combat() -> void:
 		avancer.pressed.emit()
 		appuis += 1
 	_verifier(appuis < 24, "le tour se déroule en un nombre fini d'appuis (%d)" % appuis)
+	_verifier(menu_principal.visible,
+		"le tour passé, la main revient au joueur sans que le combat se termine")
 	_verifier(int(barre_allie.value) == joueur.pv_courants and int(barre_allie.max_value) == joueur.pv_max(),
 		"une fois le récit lu, la barre rejoint l'état réel")
 
