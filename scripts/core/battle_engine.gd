@@ -103,13 +103,13 @@ static func dresseur(equipe: Array[Instance], equipe_adverse: Array[Instance], n
 func _init(
 	equipe: Array[Instance],
 	equipe_adverse: Array[Instance],
-	contre_un_dresseur: bool,
+	face_a_un_dresseur: bool,
 	nom: String,
 	graine := 0,
 ) -> void:
 	_equipe = equipe
 	_adverse = equipe_adverse
-	_est_dresseur = contre_un_dresseur
+	_est_dresseur = face_a_un_dresseur
 	_nom_dresseur = nom
 
 	# Graine explicite pour les tests, tirage au sort en partie : deux combats

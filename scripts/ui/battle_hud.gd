@@ -219,10 +219,8 @@ func _ouvrir_les_capacites() -> void:
 		var bouton := Button.new()
 		bouton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bouton.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		bouton.text = "%s\n%d PP" % [
-			capacite.nom if capacite != null else "?",
-			int(creature.capacites[emplacement]["pp"]),
-		]
+		var libelle := String(capacite.nom) if capacite != null else "?"
+		bouton.text = "%s\n%d PP" % [libelle, int(creature.capacites[emplacement]["pp"])]
 		# En repli, tous les emplacements mènent à IMPULSION : les laisser
 		# cliquables évite un menu entièrement grisé dont on ne sort plus.
 		bouton.disabled = not repli and not _moteur.capacite_utilisable(emplacement)
@@ -295,7 +293,10 @@ func _ecrire(creature: Instance, nom: Label, barre: ProgressBar, points: Label, 
 	# de barre sur une créature à terre.
 	barre.max_value = maximum
 	barre.value = montres
-	points.text = "PV %d/%d" % [montres, maximum] if chiffre else Substrat.nom(creature.espece.substrat_primaire)
+	if chiffre:
+		points.text = "PV %d/%d" % [montres, maximum]
+	else:
+		points.text = Substrat.nom(creature.espece.substrat_primaire)
 
 
 ## Points de vie affichés d'une créature, calés sur les vrais la première fois
