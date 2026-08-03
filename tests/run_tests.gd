@@ -30,6 +30,7 @@ func _ready() -> void:
 	_suite_sprites()
 	_suite_tuilerie()
 	_suite_rencontres()
+	_suite_combat()
 
 	print("\n%d test(s), %d échec(s)" % [_total, _echecs])
 	get_tree().quit(1 if _echecs > 0 else 0)
@@ -817,6 +818,290 @@ func _suite_rencontres() -> void:
 	var starter: Instance = GameState.equipe[0]
 	_verifier(starter.espece.identifiant() == GameState.STARTER_PROVISOIRE, "et c'est le starter attendu")
 	_verifier(starter.pv_courants == starter.pv_max(), "elle part en pleine forme")
+
+
+func _suite_combat() -> void:
+	print("\n-- BattleEngine --")
+
+	# Deux espèces taillées pour le test : SIGNAL bat CALCUL, qui bat CORPUS.
+	# Les statistiques sont choisies pour que l'issue d'un échange soit prévisible
+	# sans dépendre de l'aléa de la formule de dégâts.
+	var vif := _cobaye_de_combat(&"VIF", Substrat.Type.SIGNAL,
+		PackedInt32Array([60, 80, 50, 80, 50, 120]), [&"porteuse", &"affutage"])
+	var lent := _cobaye_de_combat(&"LENT", Substrat.Type.CALCUL,
+		PackedInt32Array([60, 80, 50, 80, 50, 20]), [&"iteration", &"blindage"])
+
+	# Une seule capacité, offensive : l'IA n'a alors plus de choix à faire, et les
+	# scénarios de KO ne dépendent plus de son tirage.
+	var cogneur := _cobaye_de_combat(&"COGNEUR", Substrat.Type.CALCUL,
+		PackedInt32Array([60, 80, 50, 80, 50, 20]), [&"iteration"])
+
+	# --- ordre de tour -------------------------------------------------------
+	var rapide := _instance_reglee(vif, 20)
+	var poussif := _instance_reglee(lent, 20)
+	var equipe: Array[Instance] = [rapide]
+	var duel := BattleEngine.sauvage(equipe, poussif, 4242)
+	var journal := _ecouter(duel)
+
+	duel.demarrer()
+	_verifier(duel.etat() == BattleEngine.Etat.CHOIX_JOUEUR, "le combat s'ouvre sur le choix du joueur")
+	_verifier(journal["messages"].size() == 2, "l'ouverture annonce les deux camps")
+
+	journal["messages"].clear()
+	duel.jouer_capacite(0)
+	var premier_frappeur: String = journal["messages"][0]
+	_verifier(premier_frappeur.begins_with("VIF utilise"),
+		"la créature rapide frappe en premier (« %s »)" % premier_frappeur)
+
+	# --- la lenteur inverse l'ordre, à capacités et graine égales ------------
+	var trainard := _instance_reglee(lent, 20)
+	var vive := _instance_reglee(vif, 20)
+	var equipe_lente: Array[Instance] = [trainard]
+	var duel_inverse := BattleEngine.sauvage(equipe_lente, vive, 4242)
+	var journal_inverse := _ecouter(duel_inverse)
+	duel_inverse.demarrer()
+	journal_inverse["messages"].clear()
+	duel_inverse.jouer_capacite(0)
+	_verifier(String(journal_inverse["messages"][0]).begins_with("VIF utilise"),
+		"la créature lente frappe en second")
+
+	# --- efficacité de substrat ---------------------------------------------
+	# PORTEUSE est SIGNAL, la cible est CALCUL : super-efficace, dans ce sens
+	# seulement. C'est le pentagone de GAME_DESIGN.md vu depuis le combat.
+	_verifier(journal["efficacites"].size() > 0 and journal["efficacites"][0] > 1.0,
+		"SIGNAL contre CALCUL est super-efficace en combat")
+	_verifier(_contient(journal["messages"], "encaisse mal"),
+		"le message d'efficacité forte est émis")
+
+	var resiste := _instance_reglee(vif, 20)
+	var frappeur_calcul := _instance_reglee(lent, 20)
+	var equipe_resistante: Array[Instance] = [frappeur_calcul]
+	var duel_resiste := BattleEngine.sauvage(equipe_resistante, resiste, 77)
+	var journal_resiste := _ecouter(duel_resiste)
+	duel_resiste.demarrer()
+	journal_resiste["messages"].clear()
+	duel_resiste.jouer_capacite(0)
+	_verifier(_contient(journal_resiste["messages"], "absorbe presque tout"),
+		"le message de résistance est émis dans l'autre sens")
+
+	# --- PP et repli ---------------------------------------------------------
+	var epuise := _instance_reglee(vif, 20)
+	var face := _instance_reglee(lent, 60)
+	var equipe_epuisee: Array[Instance] = [epuise]
+	var duel_pp := BattleEngine.sauvage(equipe_epuisee, face, 909)
+	var journal_pp := _ecouter(duel_pp)
+	duel_pp.demarrer()
+
+	epuise.capacites[0]["pp"] = 0
+	_verifier(not duel_pp.capacite_utilisable(0), "un emplacement à zéro PP est inutilisable")
+	_verifier(not duel_pp.jouer_capacite(0), "et le moteur refuse de le lancer")
+
+	epuise.capacites[1]["pp"] = 0
+	_verifier(duel_pp.doit_se_replier(), "sans un seul PP, l'instance doit se replier")
+	journal_pp["messages"].clear()
+	duel_pp.jouer_capacite(0)
+	_verifier(_contient(journal_pp["messages"], "IMPULSION"),
+		"le repli lance IMPULSION")
+	_verifier(int(epuise.capacites[0]["pp"]) == 0 and int(epuise.capacites[1]["pp"]) == 0,
+		"le repli ne consomme aucun PP")
+
+	# Un tour normal, lui, en consomme exactement un.
+	var compteur := _instance_reglee(vif, 20)
+	var sac_a_coups := _instance_reglee(lent, 60)
+	var equipe_compteur: Array[Instance] = [compteur]
+	var duel_compteur := BattleEngine.sauvage(equipe_compteur, sac_a_coups, 31)
+	duel_compteur.demarrer()
+	var pp_avant := int(compteur.capacites[0]["pp"])
+	duel_compteur.jouer_capacite(0)
+	_verifier(int(compteur.capacites[0]["pp"]) == pp_avant - 1, "un tour consomme un PP")
+
+	# --- paliers -------------------------------------------------------------
+	# AFFUTAGE est l'emplacement 1 de VIF. Cinq usages pour trois crans : la borne
+	# de GAME_DESIGN.md doit tenir.
+	var affuteur := _instance_reglee(vif, 40)
+	var punching_ball := _instance_reglee(lent, 40)
+	punching_ball.pv_courants = punching_ball.pv_max()
+	var equipe_affuteur: Array[Instance] = [affuteur]
+	var duel_paliers := BattleEngine.sauvage(equipe_affuteur, punching_ball, 55)
+	duel_paliers.demarrer()
+	for essai in 5:
+		if duel_paliers.etat() == BattleEngine.Etat.CHOIX_JOUEUR:
+			duel_paliers.jouer_capacite(1)
+	_verifier(duel_paliers.palier(BattleEngine.Camp.JOUEUR, Stats.Type.ATK) == Stats.PALIER_MAX,
+		"les paliers d'attaque plafonnent à +3")
+
+	# --- KO, changement, fin -------------------------------------------------
+	var condamnee := _instance_reglee(vif, 10)
+	var releve := _instance_reglee(vif, 10)
+	var bourreau := _instance_reglee(cogneur, 60)
+	condamnee.pv_courants = 1
+	var equipe_double: Array[Instance] = [condamnee, releve]
+	var duel_ko := BattleEngine.sauvage(equipe_double, bourreau, 12)
+	var journal_ko := _ecouter(duel_ko)
+	duel_ko.demarrer()
+	duel_ko.jouer_capacite(0)
+
+	_verifier(condamnee.est_hors_combat(), "l'instance à 1 PV tombe dans le tour")
+	_verifier(journal_ko["ko"].size() == 1, "le signal de KO est émis une fois")
+	_verifier(duel_ko.etat() == BattleEngine.Etat.CHANGEMENT,
+		"un KO avec de la réserve ouvre le changement")
+	_verifier(duel_ko.remplacants_disponibles() == [1], "le remplaçant valide est proposé")
+	_verifier(duel_ko.changer_pour(1), "le changement forcé est accepté")
+	_verifier(duel_ko.actif_joueur() == releve, "et la relève entre au front")
+	_verifier(duel_ko.etat() == BattleEngine.Etat.CHOIX_JOUEUR,
+		"un changement forcé ne coûte pas de tour")
+
+	# Sans réserve, le même KO termine le combat.
+	var seule := _instance_reglee(vif, 10)
+	seule.pv_courants = 1
+	var equipe_seule: Array[Instance] = [seule]
+	var duel_perdu := BattleEngine.sauvage(equipe_seule, _instance_reglee(cogneur, 60), 12)
+	var journal_perdu := _ecouter(duel_perdu)
+	duel_perdu.demarrer()
+	duel_perdu.jouer_capacite(0)
+	_verifier(duel_perdu.etat() == BattleEngine.Etat.FIN, "sans réserve, le combat s'arrête")
+	_verifier(journal_perdu["fins"] == [BattleEngine.Resultat.DEFAITE], "et il est perdu")
+	_verifier(not duel_perdu.jouer_capacite(0), "un combat fini n'accepte plus d'action")
+
+	# --- victoire, et le mort ne riposte pas ---------------------------------
+	var executrice := _instance_reglee(vif, 60)
+	var victime := _instance_reglee(lent, 5)
+	victime.pv_courants = 1
+	var equipe_gagnante: Array[Instance] = [executrice]
+	var duel_gagne := BattleEngine.sauvage(equipe_gagnante, victime, 4242)
+	var journal_gagne := _ecouter(duel_gagne)
+	duel_gagne.demarrer()
+	journal_gagne["messages"].clear()
+	duel_gagne.jouer_capacite(0)
+	_verifier(journal_gagne["fins"] == [BattleEngine.Resultat.VICTOIRE], "le combat est gagné")
+	_verifier(not _contient(journal_gagne["messages"], "LENT utilise"),
+		"une instance tombée en première moitié de tour ne riposte pas")
+	_verifier(executrice.pv_courants == executrice.pv_max(),
+		"et le joueur ressort intact de ce tour")
+
+	# --- fuite ---------------------------------------------------------------
+	var fuyarde := _instance_reglee(vif, 20)
+	var equipe_fuyarde: Array[Instance] = [fuyarde]
+	var duel_fuite := BattleEngine.sauvage(equipe_fuyarde, _instance_reglee(lent, 20), 8)
+	var journal_fuite := _ecouter(duel_fuite)
+	duel_fuite.demarrer()
+	_verifier(duel_fuite.fuir(), "on fuit une sauvage plus lente que soi")
+	_verifier(journal_fuite["fins"] == [BattleEngine.Resultat.FUITE], "et le combat se solde par une fuite")
+
+	# --- dresseur ------------------------------------------------------------
+	var championne := _instance_reglee(vif, 60)
+	var premier := _instance_reglee(lent, 5)
+	var second := _instance_reglee(lent, 5)
+	premier.pv_courants = 1
+	var equipe_championne: Array[Instance] = [championne]
+	var equipe_ferrant: Array[Instance] = [premier, second]
+	var duel_dresseur := BattleEngine.dresseur(equipe_championne, equipe_ferrant, "FERRANT", 4242)
+	var journal_dresseur := _ecouter(duel_dresseur)
+	duel_dresseur.demarrer()
+
+	duel_dresseur.fuir()
+	_verifier(_contient(journal_dresseur["messages"], "Impossible de fuir"),
+		"on ne fuit pas un dresseur")
+	_verifier(duel_dresseur.etat() == BattleEngine.Etat.CHOIX_JOUEUR,
+		"et le refus de fuite ne consomme pas le tour")
+
+	journal_dresseur["messages"].clear()
+	duel_dresseur.jouer_capacite(0)
+	_verifier(duel_dresseur.actif_adverse() == second, "la seconde instance du dresseur entre en jeu")
+	_verifier(duel_dresseur.etat() == BattleEngine.Etat.CHOIX_JOUEUR, "et le combat continue")
+	_verifier(_contient(journal_dresseur["messages"], "FERRANT envoie"), "l'envoi est annoncé")
+
+	second.pv_courants = 1
+	duel_dresseur.jouer_capacite(0)
+	_verifier(journal_dresseur["fins"] == [BattleEngine.Resultat.VICTOIRE],
+		"la dernière instance battue termine le combat de dresseur")
+
+	# --- changement volontaire ------------------------------------------------
+	var titulaire := _instance_reglee(vif, 40)
+	var doublure := _instance_reglee(vif, 40)
+	var equipe_banc: Array[Instance] = [titulaire, doublure]
+	var duel_banc := BattleEngine.sauvage(equipe_banc, _instance_reglee(lent, 40), 21)
+	duel_banc.demarrer()
+	duel_banc.jouer_capacite(1)
+	_verifier(duel_banc.palier(BattleEngine.Camp.JOUEUR, Stats.Type.ATK) == 1,
+		"un AFFUTAGE monte l'attaque d'un cran")
+	_verifier(duel_banc.changer_pour(1), "le changement volontaire est accepté")
+	_verifier(duel_banc.palier(BattleEngine.Camp.JOUEUR, Stats.Type.ATK) == 0,
+		"changer d'instance remet les paliers du camp à zéro")
+	_verifier(not duel_banc.changer_pour(1), "on ne change pas pour l'instance déjà au front")
+
+	# --- dix combats complets, sans blocage ----------------------------------
+	# C'est le test qui compte pour jouer : le moteur doit toujours atteindre une
+	# fin, quelle que soit la suite de coups.
+	var bloque := false
+	var issues := {}
+	for partie in 10:
+		var mien := _instance_reglee(vif, 15)
+		var sien := _instance_reglee(lent, 15)
+		var mon_equipe: Array[Instance] = [mien]
+		var combat := BattleEngine.sauvage(mon_equipe, sien, 100 + partie)
+		combat.demarrer()
+		var tours := 0
+		while combat.etat() != BattleEngine.Etat.FIN and tours < 400:
+			tours += 1
+			if combat.etat() == BattleEngine.Etat.CHANGEMENT:
+				bloque = true
+				break
+			combat.jouer_capacite(partie % 2)
+		if combat.etat() != BattleEngine.Etat.FIN:
+			bloque = true
+		issues[combat.resultat()] = true
+	_verifier(not bloque, "dix combats enchaînés atteignent tous une fin")
+	_verifier(issues.has(BattleEngine.Resultat.VICTOIRE) or issues.has(BattleEngine.Resultat.DEFAITE),
+		"et se soldent par une victoire ou une défaite")
+
+
+## Espèce de laboratoire : elle ne vit qu'en mémoire et ne touche pas à
+## `data/species/`, pour que le banc teste le moteur et non le contenu.
+func _cobaye_de_combat(nom: StringName, substrat: Substrat.Type, bases: PackedInt32Array,
+		capacites: Array) -> SpeciesData:
+	var espece := SpeciesData.new()
+	espece.nom = nom
+	espece.substrat_primaire = substrat
+	espece.stats_base = bases
+	espece.courbe = ExpCurve.Courbe.MOYENNE_RAPIDE
+	for identifiant: StringName in capacites:
+		espece.apprentissage.append([1, identifiant])
+	return espece
+
+
+## Instance à IV nuls et nature neutre : deux créatures de même espèce et même
+## niveau sont alors rigoureusement identiques, ce qui rend les comparaisons de
+## vitesse et de dégâts reproductibles.
+func _instance_reglee(espece: SpeciesData, niveau: int) -> Instance:
+	var hasard := RandomNumberGenerator.new()
+	hasard.seed = 7
+	var creature := Instance.creer(espece, niveau, hasard)
+	creature.ivs = PackedInt32Array([0, 0, 0, 0, 0, 0])
+	creature.nature = null
+	creature.pv_courants = creature.pv_max()
+	return creature
+
+
+## Branche un journal sur tous les signaux d'un moteur. C'est la doublure
+## d'interface du banc : elle ne fait qu'empiler ce que le combat raconte.
+func _ecouter(moteur: BattleEngine) -> Dictionary:
+	var journal := {"messages": [], "degats": [], "efficacites": [], "ko": [], "tours": 0, "fins": []}
+	moteur.message.connect(func(texte: String) -> void: journal["messages"].append(texte))
+	moteur.degats_infliges.connect(func(_cible: Instance, montant: int, efficacite: float) -> void:
+		journal["degats"].append(montant)
+		journal["efficacites"].append(efficacite))
+	moteur.ko.connect(func(creature: Instance) -> void: journal["ko"].append(creature))
+	moteur.tour_termine.connect(func() -> void: journal["tours"] += 1)
+	moteur.combat_fini.connect(func(issue: BattleEngine.Resultat) -> void: journal["fins"].append(issue))
+	return journal
+
+
+func _contient(lignes: Array, fragment: String) -> bool:
+	for ligne: String in lignes:
+		if ligne.contains(fragment):
+			return true
+	return false
 
 
 func _toucher(cible: Control, ou: Vector2, appuye: bool) -> void:
