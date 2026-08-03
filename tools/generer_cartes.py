@@ -13,14 +13,14 @@ les cartes telles quelles.
 l'écriture : position des ancres, des passages, des personnages et des caches,
 et case de départ. Le level design change, la progression non.
 
-Légende : `.` herbe · `A` arbres · `p` chemin · `B` bâtiment
-`:` gravats · `c` rangées · `v` statique · `H` ancre · `W` passage
+Légende : `.` herbe · `A` arbres · `p` chemin · `B` bâtiment · `r` rochers
+`~` eau · `:` `c` `v` herbes hautes (rencontres) · `H` ancre · `W` passage
 """
 
 import pathlib
 
 LARGEUR, HAUTEUR = 24, 16
-SOLIDES = set("AB")
+SOLIDES = set("ABr~")
 RACINE = pathlib.Path(__file__).resolve().parent.parent / "data/maps"
 
 FAUBOURGS = [
@@ -28,15 +28,15 @@ FAUBOURGS = [
     "A..::::...AAA....::::..A",
     "A.::::::..AAA...::::::.A",
     "A.::::..pppppp...:::::.A",
-    "A....H..p..AA....::::..A",
-    "A..BBB..p..AA........:.A",
+    "A....H..p..rr....::::..A",
+    "A..BBB..p..rr........:.A",
     "A..BBB.pppppp....BBBBB.A",
-    "A......p.....::..BBBBB.A",
+    "A......p...r.::..BBBBB.A",
     "A......ppppp.::........A",
-    "A.::.......p.::........A",
+    "A.::.......p.::.....rr.A",
     "A.::.......p......::::.A",
     "A.BBB......p......::::.A",
-    "A.BBB......pAA.....::..A",
+    "A.BBB......prr.....::..A",
     "A.........pppppppppppW.A",
     "A..::::....:::.........A",
     "AAAAAAAAAAAAAAAAAAAAAAAA",
@@ -46,15 +46,15 @@ FERME = [
     "AAAAAAAAAAAAAAAAAAAAAAAA",
     "AW.pppcc....BBBBBB.....A",
     "A..p..cc....BBBBBB.....A",
-    "A..pccc................A",
+    "A..pccc.......rr.......A",
     "A..pccc..H..p......BBB.A",
     "A..BBBB..p..p......BBB.A",
     "A..BBBB..p..p.....cccc.A",
-    "A.......pp..p.....cccc.A",
+    "A..~~~..pp..p.....cccc.A",
     "A..cccc.....pppp..cccc.A",
     "A..............p..BBBB.A",
     "A...cccc.......p..BBBB.A",
-    "A...cccBBBB....p.......A",
+    "A...cccBBBB....p..rr...A",
     "A...cccBBBB....ppp.ccc.A",
     "A................p.ccc.A",
     "A..H.............pppppWA",
@@ -70,9 +70,9 @@ FAILLE = [
     "A.ppppppp..........p...A",
     "A..vvvvv...BBBBBB..p...A",
     "A..vvvvv...BBBBBB..p...A",
-    "A..................p...A",
+    "A...~~~............p...A",
     "A..vvvv....ppppppppp...A",
-    "A..vvvv.........vvvvv..A",
+    "A..vvvv....rr...vvvvv..A",
     "A......vvvvvvv.........A",
     "A......vvvvvvv.........A",
     "A......vvvvvvv.........A",
@@ -164,6 +164,28 @@ def verifier(identifiant, config, toutes):
     ancres = sum(ligne.count("H") for ligne in g)
     assert ancres >= 1, f"{identifiant} : aucune ancre"
 
+    # Tout ce qui compte doit être atteignable à pied depuis le départ. C'est le
+    # contrôle qui empêche un rocher posé pour décorer de couper une zone en deux,
+    # ou d'enfermer un personnage derrière un obstacle.
+    accessibles = joignables(g, config["depart"])
+
+    for w in config["warps"]:
+        assert tuple(w["depuis"]) in accessibles, f"{identifiant} : passage {w['depuis']} inatteignable"
+
+    for y in range(HAUTEUR):
+        for x in range(LARGEUR):
+            if case(g, x, y) == "H":
+                assert (x, y) in accessibles, f"{identifiant} : ancre {x},{y} inatteignable"
+
+    for (ex, ey), nom in config["entites"]:
+        voisines = [(ex + dx, ey + dy) for dx, dy in ((0, -1), (0, 1), (-1, 0), (1, 0))]
+        assert any(v in accessibles for v in voisines), f"{identifiant} : {nom} inatteignable"
+
+    for symbole in config["rencontres"]:
+        atteignable = any(case(g, x, y) == symbole and (x, y) in accessibles
+                          for x in range(LARGEUR) for y in range(HAUTEUR))
+        assert atteignable, f"{identifiant} : aucune herbe haute {symbole} atteignable"
+
     # Une maison fait exactement deux cases de haut — toit puis façade. À une
     # seule case elle aurait la taille du héros ; au-delà de deux, le jeu de
     # tuiles n'a pas de segment de mur intermédiaire à empiler.
@@ -192,6 +214,23 @@ def verifier(identifiant, config, toutes):
         for y in (0, HAUTEUR - 1):
             ouvert = case(g, x, y) not in SOLIDES and case(g, x, y) != "W"
             assert not ouvert, f"{identifiant} : bord ouvert en {x},{y}"
+
+
+def joignables(g, depart):
+    """Cases atteignables depuis le départ, par déplacements orthogonaux."""
+    vues = {depart}
+    file = [depart]
+    while file:
+        x, y = file.pop()
+        for dx, dy in ((0, -1), (0, 1), (-1, 0), (1, 0)):
+            suivant = (x + dx, y + dy)
+            if suivant in vues or solide(g, suivant[0], suivant[1]):
+                continue
+            if not (0 <= suivant[0] < LARGEUR and 0 <= suivant[1] < HAUTEUR):
+                continue
+            vues.add(suivant)
+            file.append(suivant)
+    return vues
 
 
 def ecrire(identifiant, config):

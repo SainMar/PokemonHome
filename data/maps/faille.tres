@@ -14,7 +14,7 @@ message_refus = ""
 [resource]
 script = ExtResource("2_map")
 nom = "LA FAILLE"
-grille = PackedStringArray("AAAAAAAAAAAAAAAAAAAAAAAA", "AW....vvv.....vvvv.....A", "A.p.vvvvvv...vvvvvvv...A", "A.pvvvvvvv....vvvvv....A", "A.pvvv...H......vvv....A", "A.ppppppp..........p...A", "A..vvvvv...BBBBBB..p...A", "A..vvvvv...BBBBBB..p...A", "A..................p...A", "A..vvvv....ppppppppp...A", "A..vvvv.........vvvvv..A", "A......vvvvvvv.........A", "A......vvvvvvv.........A", "A......vvvvvvv.........A", "A...........vv.........A", "AAAAAAAAAAAAAAAAAAAAAAAA")
+grille = PackedStringArray("AAAAAAAAAAAAAAAAAAAAAAAA", "AW....vvv.....vvvv.....A", "A.p.vvvvvv...vvvvvvv...A", "A.pvvvvvvv....vvvvv....A", "A.pvvv...H......vvv....A", "A.ppppppp..........p...A", "A..vvvvv...BBBBBB..p...A", "A..vvvvv...BBBBBB..p...A", "A...~~~............p...A", "A..vvvv....ppppppppp...A", "A..vvvv....rr...vvvvv..A", "A......vvvvvvv.........A", "A......vvvvvvv.........A", "A......vvvvvvv.........A", "A...........vv.........A", "AAAAAAAAAAAAAAAAAAAAAAAA")
 depart = Vector2i(2, 1)
 warps = Array[ExtResource("1_warp")]([SubResource("Warp_ferme")])
 rencontres = {

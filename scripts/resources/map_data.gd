@@ -11,7 +11,8 @@ extends Resource
 ##
 ## Légende, étendue par rapport à `GAME_DESIGN.md` pour tirer parti de
 ## l'autotuilage — ni arbres ni chemins n'existaient dans le prototype :
-## `.` herbe · `A` arbres · `p` chemin · `:` `c` `v` rencontres · `B` bâtiment
+## `.` herbe · `A` arbres · `p` chemin · `:` `c` `v` herbes hautes (rencontres)
+## `r` rochers · `~` eau · `B` bâtiment
 ## `#` bord · `H` ancre (soin complet) · `W` passage entre zones.
 ##
 ## Le pylône `T` du prototype a disparu : le jeu de tuiles n'en propose aucun, et
@@ -20,10 +21,10 @@ extends Resource
 ## Ce fichier ne dit que ce qu'une case **est**. De quoi elle a l'air appartient
 ## à `scripts/gfx/tuilerie.gd` : les deux sont séparés pour qu'un changement de
 ## jeu de tuiles ne puisse jamais changer le gameplay.
-const SYMBOLES := [".", "A", "p", ":", "c", "v", "B", "H", "W"]
+const SYMBOLES := [".", "A", "p", ":", "c", "v", "r", "~", "B", "H", "W"]
 
 ## Ce qui arrête le joueur. Le bord `#` en fait partie : une carte est close.
-const SOLIDES := ["#", "B", "A"]
+const SOLIDES := ["#", "B", "A", "r", "~"]
 
 const SYMBOLE_ANCRE := "H"
 const SYMBOLE_PASSAGE := "W"
