@@ -22,6 +22,8 @@ const ZOOM := Vector2(2, 2)
 ## Durée d'affichage d'un message de refus, en secondes.
 const DUREE_MESSAGE := 2.5
 
+const SCENE_COMBAT := "res://scenes/battle/battle.tscn"
+
 ## Deux calques : le sol est toujours peint, le décor se pose par-dessus avec sa
 ## transparence. C'est ce qui laisse voir l'herbe sous les bords arrondis des
 ## lisières et des chemins — un seul calque donnerait des bords découpés au carré.
@@ -32,6 +34,11 @@ const DUREE_MESSAGE := 2.5
 @onready var _message: Label = $Interface/SafeArea/Message
 
 var _carte: MapData
+
+## Le tirage des rencontres vit ici et non dans `GridMover` : marcher et se faire
+## surprendre sont deux choses différentes, et un PNJ qui se déplace ne doit
+## déclencher aucune rencontre.
+var _rencontres := EncounterZone.new()
 
 ## Vrai pendant un changement de zone. Poser le joueur à l'arrivée réémet
 ## `case_atteinte` : sans ce garde-fou, une case d'arrivée qui serait elle-même un
@@ -100,6 +107,10 @@ func _charger(identifiant: StringName, arrivee: Vector2i) -> void:
 
 	GameState.zone = identifiant
 	_joueur.poser_sur(case)
+	# Retour de combat : le personnage se repose exactement comme il était, sans
+	# quoi il se retrouverait tourné vers le sud à chaque sortie.
+	_joueur.direction = GameState.orientation
+	_joueur.orienter()
 
 
 ## Reporte la grille ASCII sur les deux calques, case par case. C'est `Tuilerie`
@@ -134,20 +145,35 @@ func _sur_case_atteinte(case: Vector2i) -> void:
 	if _carte == null or _change_de_zone:
 		return
 
+	GameState.position_grille = case
+	GameState.orientation = _joueur.direction
+
 	if _carte.est_ancre(case):
 		_restaurer_lequipe(case)
 
 	var passage := _carte.warp_sur(case)
 	if passage != null:
 		_emprunter(passage)
+		return
+
+	var sauvage := _rencontres.tester(_carte, case)
+	if sauvage != null:
+		_engager(sauvage)
 
 
-## La tuile Ancre remet l'équipe à neuf et fixe le point de réapparition. C'est le
-## seul endroit du jeu où l'ancrage revient à 100 sans consommer un tour.
-func _restaurer_lequipe(case: Vector2i) -> void:
+## Bascule vers le combat. Rien n'est transporté d'autre que `GameState` : la
+## scène d'overworld est libérée, et c'est l'état de partie qui la remonte à
+## l'identique au retour.
+func _engager(sauvage: Instance) -> void:
+	GameState.rencontre = sauvage
+	SceneRouter.va_vers_le_combat(SCENE_COMBAT)
+
+
+## La tuile Ancre remet l'équipe à neuf. C'est le seul endroit du jeu où
+## l'ancrage revient à 100 sans consommer un tour.
+func _restaurer_lequipe(_case: Vector2i) -> void:
 	for creature: Instance in GameState.equipe:
 		creature.restaurer()
-	GameState.position_grille = case
 
 
 func _emprunter(passage: WarpData) -> void:
@@ -159,6 +185,9 @@ func _emprunter(passage: WarpData) -> void:
 	await SceneRouter.fondu_vers_noir()
 	_charger(passage.vers, passage.arrivee)
 	GameState.position_grille = _joueur.case
+	# Changer de zone éloigne autant qu'un combat : on repart avec des pas de
+	# grâce, sinon on tombe sur une rencontre au premier pas dans la zone d'arrivée.
+	_rencontres.apres_un_combat()
 	_change_de_zone = false
 	await SceneRouter.fondu_depuis_noir()
 
